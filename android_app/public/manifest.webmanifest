@@ -1,0 +1,24 @@
+{
+  "name": "NC Khata",
+  "short_name": "NC Khata",
+  "description": "অফলাইন ও টেলিগ্রাম ক্লাউড সিঙ্কযুক্ত আধুনিক আয়-ব্যয় ও বাকি খাতা",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090A0D",
+  "theme_color": "#090A0D",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

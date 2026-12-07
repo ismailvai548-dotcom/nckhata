@@ -1,0 +1,41 @@
+# Secrets, Keystores & Environment Files
+keystore/
+*.jks
+*.keystore
+KEYSTORE_INFO.txt
+**/.env
+**/.env.local
+**/.env.*.local
+!.env.example
+android_app/android/keystore.properties
+android_app/android/local.properties
+
+# Android & Gradle Build Outputs
+android_app/android/.gradle/
+android_app/android/build/
+android_app/android/app/build/
+android_app/android/capacitor-cordova-android-plugins/build/
+android_app/android/app/src/main/assets/public/
+android_app/android/app/src/main/assets/capacitor.config.json
+android_app/android/app/src/main/assets/capacitor.plugins.json
+/*.apk
+/*.aab
+
+# Frontend Dependencies & Build Outputs
+android_app/node_modules/
+android_app/dist/
+android_app/www/
+
+# Backend Virtual Env, Sessions & Caches
+backend/.venv/
+backend/sessions/*.session*
+backend/**/__pycache__/
+backend/.pytest_cache/
+*.pyc
+
+# Legacy Unmaintained Prototype
+mobile_app/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db

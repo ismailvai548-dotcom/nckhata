@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090A0D" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>NC Khata</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <div class="app-frame" id="appFrame">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-icon" id="brandMark"></div>
+        <div class="brand-text-wrap">
+          <div class="brand-title" id="topTitle">NC Khata</div>
+          <div class="brand-subtitle" id="topSub"></div>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <div class="profile-avatar-wrap" id="topProfileWrap">
+          <button class="profile-avatar-btn" id="topProfileBtn" title="Profile & Settings"></button>
+          <span class="avatar-sync-dot" id="topSyncDot"></span>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="side-rail" id="sideRail">
+        <div class="rail-nav-stack">
+          <button class="rail-item active" data-tab="cashbox"><span data-ico="wallet"></span><span data-lbl="navCashbox"></span></button>
+          <button class="rail-item" data-tab="baki"><span data-ico="book"></span><span data-lbl="navBaki"></span></button>
+          <button class="rail-item" data-tab="reports"><span data-ico="chart"></span><span data-lbl="navReports"></span></button>
+          <button class="rail-item" data-tab="alerts"><span data-ico="bell"></span><span data-lbl="navAlerts"></span></button>
+          <button class="rail-item" data-tab="settings"><span data-ico="settings"></span><span data-lbl="navSettings"></span></button>
+        </div>
+        <div class="rail-footer" id="railFooter"></div>
+      </aside>
+
+      <main class="content" id="mainContent"></main>
+
+      <div class="dock-wrap" id="dockWrap" style="display:none">
+        <nav class="navbar" id="bottomNav">
+          <button class="nav-item active" data-tab="cashbox"><span data-ico="wallet"></span><span data-lbl="navCashbox"></span></button>
+          <button class="nav-item" data-tab="baki"><span data-ico="book"></span><span data-lbl="navBaki"></span></button>
+          <button class="nav-item" data-tab="reports"><span data-ico="chart"></span><span data-lbl="navReports"></span></button>
+          <button class="nav-item" data-tab="alerts"><span data-ico="bell"></span><span data-lbl="navAlerts"></span></button>
+          <button class="nav-item" data-tab="settings"><span data-ico="settings"></span><span data-lbl="navSettings"></span></button>
+        </nav>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal-sheet" id="modalSheet"></div>
+    </div>
+    <div class="pin-lock-overlay" id="pinLockOverlay"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090A0D" />
+  <title>Privacy Policy — NC Khata</title>
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #090A0D;
+      --surface: #13161D;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --accent: #3B82F6;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #F8F9FB;
+        --surface: #FFFFFF;
+        --border: rgba(15, 23, 42, 0.1);
+        --text: #0F172A;
+        --muted: #475569;
+        --accent: #0137FC;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hind Siliguri", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 24px 16px 48px;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .back-btn {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+    h3 {
+      margin: 18px 0 6px;
+      font-size: 15px;
+    }
+    p, li {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 10px;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 0 0 10px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <img src="/icon-192.png" alt="NC Khata" />
+        <div>
+          <h1>NC Khata — Privacy Policy</h1>
+          <div class="meta" style="margin:0">Last updated: December 7, 2026 · https://nc-khata.netlify.app</div>
+        </div>
+      </div>
+      <a class="back-btn" href="/">← Back to NC Khata</a>
+    </div>
+
+    <div class="card">
+      <h2>English</h2>
+      <p>NC Khata is a local-first personal and small-business ledger application designed so you stay in complete control of your accounting records.</p>
+
+      <h3>1. Local Device Storage</h3>
+      <p>Your cashbook entries, due/ledger contacts, profile details, and theme settings are stored directly inside your browser or Android device's local IndexedDB storage. NC Khata does not operate any central database server that stores your accounting data.</p>
+
+      <h3>2. Google Sign-In & Google Drive Backup (<code>drive.appdata</code>)</h3>
+      <p>If you choose <strong>Continue with Google</strong> or connect Google Drive in Settings:</p>
+      <ul>
+        <li>We request your basic profile (<code>openid</code>, <code>email</code>, <code>profile</code>) solely to display your signed-in account name, email, and avatar inside the app.</li>
+        <li>We request the hidden App Data scope (<code>https://www.googleapis.com/auth/drive.appdata</code>) solely to save and restore a single backup file (<code>nckhata-vault-v1.json</code>) inside NC Khata's private hidden app folder in your Google Drive.</li>
+        <li>NC Khata <strong>cannot</strong> see, read, modify, or delete any other personal files, photos, or documents in your Google Drive.</li>
+        <li>NC Khata's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
+      </ul>
+
+      <h3>3. Optional Telegram Private Vault Sync</h3>
+      <p>If you choose to connect Telegram, your ledger backup file is stored exclusively in your own private Telegram channel (<code>NC Khata Data</code>) using direct MTProto sessions on your device.</p>
+
+      <h3>4. Zero Tracking, Ads, or Third-Party Sharing</h3>
+      <p>NC Khata contains no advertisements, no behavioral analytics trackers, and never sells, rents, or shares your financial records or personal data with any third party.</p>
+
+      <h3>5. Deleting Your Data & Disconnecting Clouds</h3>
+      <p>You can disconnect Google Drive or Telegram at any time from Settings inside NC Khata, clear all ledger data using "Clear all entries", or revoke app access from your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Google Account Permissions</a> page.</p>
+
+      <h3>6. Contact</h3>
+      <p>For privacy questions or support, email: <a href="mailto:rmsrasel548@gmail.com" style="color:var(--accent)">rmsrasel548@gmail.com</a></p>
+    </div>
+
+    <div class="card">
+      <h2>বাংলা (প্রাইভেসি পলিসি সারসংক্ষেপ)</h2>
+      <p>NC Khata একটি অফলাইন-ফার্স্ট আয়-ব্যয় ও বাকি খাতা অ্যাপ, যেখানে আপনার হিসাবের সব তথ্যের পূর্ণ নিয়ন্ত্রণ কেবল আপনার হাতেই থাকে।</p>
+      <ul>
+        <li><strong>ফোন ও ব্রাউজারে ডেটা সংরক্ষণ:</strong> আপনার সব লেনদেন ও বাকি খাতার হিসাব সরাসরি আপনার ডিভাইসের লোকাল IndexedDB-তে সেভ থাকে; আমাদের কোনো কেন্দ্রীয় সার্ভারে আপনার হিসাব জমা হয় না।</li>
+        <li><strong>Google Drive ব্যাকআপ:</strong> আপনি Google দিয়ে লগইন করলে কেবল Google Drive-এর গোপন অ্যাপ-ডেটা ফোল্ডারে (<code>drive.appdata</code>) একটিমাত্র ব্যাকআপ ফাইল (<code>nckhata-vault-v1.json</code>) সংরক্ষণ ও রিস্টোর করা হয়। আপনার Drive-এর অন্য কোনো ফাইল বা ছবি NC Khata দেখতে বা পড়তে পারে না।</li>
+        <li><strong>Telegram ভল্ট সিঙ্ক:</strong> ঐচ্ছিকভাবে Telegram যুক্ত করলে ব্যাকআপ আপনার নিজের প্রাইভেট Telegram চ্যানেলে (<code>NC Khata Data</code>) সেভ থাকে।</li>
+        <li><strong>কোনো বিজ্ঞাপন বা ডেটা বিক্রি নেই:</strong> অ্যাপে কোনো বিজ্ঞাপন বা ট্র্যাকার নেই এবং আপনার ডেটা কখনোই কোনো তৃতীয় পক্ষের সাথে শেয়ার বা বিক্রি করা হয় না।</li>
+        <li><strong>তথ্য মুছে ফেলা:</strong> সেটিংস থেকে যেকোনো সময় Google Drive বা Telegram বিচ্ছিন্ন করতে বা সব হিসাব মুছে ফেলতে পারবেন। যোগাযোগ: <a href="mailto:rmsrasel548@gmail.com" style="color:var(--accent)">rmsrasel548@gmail.com</a></li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

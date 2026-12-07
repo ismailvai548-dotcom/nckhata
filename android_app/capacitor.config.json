@@ -1,0 +1,9 @@
+{
+  "appId": "com.nckhata.app",
+  "appName": "NC Khata",
+  "webDir": "dist",
+  "backgroundColor": "#090A0D",
+  "server": {
+    "androidScheme": "https"
+  }
+}

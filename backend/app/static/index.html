@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NC Khata — এনসি খাতা</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.maateen.me/kalpurush/font.css" rel="stylesheet" />
+  <style>
+    :root {
+      /* Light Mode — 90% Calm Neutral + 10% Single Emerald Accent */
+      --bg-canvas: #ECEFF4;
+      --bg-app: #F8F9FB;
+      --surface: #FFFFFF;
+      --surface-elevated: #FFFFFF;
+      --surface-hover: #F8FAFC;
+      --surface-secondary: #F1F5F9;
+      --header-glass: rgba(255, 255, 255, 0.86);
+      --dock-glass: rgba(255, 255, 255, 0.90);
+      --hero-bg: linear-gradient(165deg, #F0FDF4 0%, #FFFFFF 55%);
+      --icon-box: #F1F5F9;
+      --border: #E2E8F0;
+      --border-subtle: rgba(15, 23, 42, 0.06);
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+
+      --accent: #059669;
+      --accent-fg: #FFFFFF;
+      --accent-subtle: rgba(5, 150, 105, 0.10);
+
+      --positive: #059669;
+      --negative: #DC2626;
+
+      --shadow-shell: 0 24px 60px rgba(15, 23, 42, 0.09), 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.03);
+      --shadow-dock: 0 10px 28px rgba(15, 23, 42, 0.09);
+      --shadow-seg: 0 1px 2px rgba(15, 23, 42, 0.08);
+
+      --font-sans: 'Inter', 'Hind Siliguri', 'Kalpurush', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-bn: 'Hind Siliguri', 'Kalpurush', -apple-system, sans-serif;
+    }
+
+    body.dark {
+      /* Dark Mode — 90% Calm Matte Slate + 10% Single Emerald Accent */
+      --bg-canvas: #050608;
+      --bg-app: #090A0D;
+      --surface: #14171F;
+      --surface-elevated: #1B1F2A;
+      --surface-hover: #191D27;
+      --surface-secondary: #1B1F2A;
+      --header-glass: rgba(14, 16, 22, 0.84);
+      --dock-glass: rgba(20, 23, 31, 0.90);
+      --hero-bg: linear-gradient(165deg, #13201E 0%, #14171F 60%);
+      --icon-box: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-subtle: rgba(255, 255, 255, 0.05);
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+      --text-primary: #F4F5F7;
+      --text-secondary: #9CA3AF;
+      --text-muted: #6B7280;
+
+      --accent: #10B981;
+      --accent-fg: #051B11;
+      --accent-subtle: rgba(16, 185, 129, 0.13);
+
+      --positive: #10B981;
+      --negative: #F87171;
+
+      --shadow-shell: 0 28px 70px rgba(0, 0, 0, 0.65);
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.22);
+      --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --shadow-seg: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body.lang-bn * {
+      font-family: var(--font-bn);
+    }
+
+    .bn-ledger {
+      font-family: 'Kalpurush', 'Hind Siliguri', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    /* Top Layout Switcher */
+    .preview-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-bottom: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-card);
+      flex-shrink: 0;
+    }
+    .switch-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 4px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .switch-btn.active {
+      background: var(--surface-secondary);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* App Shell */
+    .app-frame {
+      width: 100%;
+      max-width: 436px;
+      height: calc(100vh - 58px);
+      max-height: 880px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      box-shadow: var(--shadow-shell);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      transition: max-width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.24s ease;
+    }
+    .app-frame.wide-mode {
+      max-width: 1140px;
+      max-height: 920px;
+      border-radius: 20px;
+    }
+
+    @media (max-width: 540px) {
+      body { padding: 0; }
+      .preview-switcher { display: none; }
+      .app-frame, .app-frame.wide-mode {
+        max-width: 100%;
+        height: 100vh;
+        max-height: none;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+    }
+
+    /* Top Header */
+    .topbar {
+      padding: 12px 18px;
+      background: var(--header-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--icon-box);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-text-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .top-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .top-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+    .top-icon-btn {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    /* Workspace & Desktop Sidebar */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+    .side-rail {
+      display: none;
+      width: 224px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .rail-nav-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .rail-footer {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-secondary);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .app-frame.wide-mode.logged-in .side-rail {
+      display: flex;
+    }
+    .app-frame.wide-mode.logged-in .dock-wrap {
+      display: none !important;
+    }
+    .rail-item {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .rail-item:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+    .rail-item.active {
+      background: var(--accent-subtle);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Scrollable Main Area */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 16px 96px;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.18) transparent;
+    }
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-track { background: transparent; }
+    .content::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+    }
+    .app-frame.wide-mode .content {
+      padding: 22px 28px 32px;
+    }
+
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-anim {
+      animation: viewFadeIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Desktop KPI Strip */
+    .desktop-kpi-strip {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .app-frame.wide-mode .desktop-kpi-strip {
+      display: grid;
+    }
+    .app-frame.wide-mode .mobile-hero-only {
+      display: none;
+    }
+
+    .desktop-side-panel {
+      display: none;
+    }
+    .app-frame.wide-mode .desktop-side-panel {
+      display: block;
+    }
+
+    .wide-grid {
+      display: block;
+    }
+    .app-frame.wide-mode .wide-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .app-frame.wide-mode .wide-grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow-card);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .hero-surface {
+      background: var(--hero-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow-card);
+      border-radius: 20px;
+      padding: 18px 18px 15px;
+      margin-bottom: 12px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .label-sm {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .date-pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--icon-box);
+      border: 1px solid var(--border);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .hero-main-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin: 6px 0 15px;
+    }
+    .balance-figure {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .sparkline-box {
+      width: 94px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .metric-val {
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 2px;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow-card);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .stat-figure {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-top: 4px;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .text-pos { color: var(--positive); }
+    .text-neg { color: var(--negative); }
+
+    /* Buttons */
+    .btn {
+      height: 41px;
+      padding: 0 15px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn-pill { border-radius: 999px; }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .btn-primary:hover { opacity: 0.93; }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-primary);
+      border-color: var(--border);
+      box-shadow: var(--specular);
+    }
+    .btn-secondary:hover { background: var(--surface-hover); }
+    .btn-danger-outline {
+      background: var(--surface);
+      color: var(--negative);
+      border-color: var(--border);
+    }
+    .btn-danger-outline:hover { background: var(--surface-hover); }
+
+    /* Search, Period Pills & Segmented Track */
+    .toolbar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    .search-wrap { position: relative; }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+    .input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-secondary);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      margin-bottom: 10px;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .search-wrap .input {
+      padding-left: 35px;
+      margin-bottom: 0;
+      background: var(--surface);
+    }
+    .input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .segmented-track {
+      display: flex;
+      background: var(--surface-secondary);
+      border: 1px solid var(--border-subtle);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+    .seg-btn {
+      flex: 1;
+      height: 29px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-seg);
+    }
+
+    .period-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .period-bar::-webkit-scrollbar { display: none; }
+    .period-chip {
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .period-chip.active {
+      border-color: var(--accent);
+      background: var(--accent-subtle);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Section Header */
+    .section-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 2px 4px 8px;
+    }
+    .section-heading {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .section-count {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--surface-secondary);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    /* Grouped Inset List */
+    .list-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow-card);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .list-row {
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      transition: background-color 0.14s ease;
+    }
+    .list-row:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 60px;
+      right: 14px;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+    .list-row.no-icon:not(:last-child)::after {
+      left: 14px;
+    }
+    .list-row.clickable { cursor: pointer; }
+    .list-row.clickable:hover { background: var(--surface-hover); }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .icon-slot {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--icon-box);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--text-secondary);
+    }
+    .avatar-slot {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--icon-box);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .row-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .row-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .neutral-pill {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--surface-secondary);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .voucher-code {
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--text-muted);
+    }
+    .row-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .row-amount {
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Quick Calculator Chips & Preview */
+    .calc-preview {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      margin: -6px 2px 8px;
+      min-height: 16px;
+    }
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .preset-btn {
+      flex: 1;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-secondary);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    /* Digital Money Receipt / Voucher Box */
+    .voucher-sheet {
+      border: 1px solid var(--border);
+      background: var(--surface-secondary);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .voucher-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .voucher-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 5px 0;
+      color: var(--text-secondary);
+    }
+    .voucher-line strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Analytics & Donut */
+    .analytics-ring-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-top: 14px;
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .donut-wrap {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    .donut-pct {
+      position: absolute;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .metric-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .mbar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+      color: var(--text-secondary);
+    }
+    .mbar-top strong {
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .mbar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-secondary);
+      overflow: hidden;
+    }
+    .mbar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .kv-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .kv-row strong {
+      color: var(--text-primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Floating Glass Bottom Dock */
+    .dock-wrap {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .navbar {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--dock-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow-dock);
+      border-radius: 22px;
+      padding: 5px;
+    }
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 7px 2px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-item:hover { color: var(--text-primary); }
+    .nav-item.active {
+      color: var(--accent);
+      background: var(--accent-subtle);
+      font-weight: 600;
+    }
+
+    /* Modal Sheet */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 30;
+    }
+    .app-frame.wide-mode .modal-backdrop { align-items: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 436px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 12px 18px 20px;
+      animation: viewFadeIn 0.15s ease;
+      max-height: 90%;
+      overflow-y: auto;
+    }
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 0 auto 14px;
+    }
+    .app-frame.wide-mode .modal-sheet {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding-top: 18px;
+    }
+    .app-frame.wide-mode .sheet-handle { display: none; }
+
+    .pm-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .pm-choice {
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-secondary);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pm-choice.active {
+      border-color: var(--accent);
+      background: var(--accent-subtle);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toast {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      box-shadow: var(--shadow-dock);
+      display: none;
+      z-index: 40;
+    }
+    .toast.show { display: block; }
+
+    @media print {
+      body { background: #fff !important; padding: 0 !important; overflow: visible !important; }
+      .preview-switcher, .dock-wrap, .side-rail, .topbar-controls, .btn, .toolbar-stack {
+        display: none !important;
+      }
+      .app-frame, .app-frame.wide-mode {
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .content { overflow: visible !important; padding-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-switcher">
+    <button class="switch-btn active" id="mobileViewBtn"><span id="icoPhone"></span> <span id="lblMobileView">Mobile</span></button>
+    <button class="switch-btn" id="wideViewBtn"><span id="icoLayout"></span> <span id="lblWideView">Desktop</span></button>
+  </div>
+
+  <div class="app-frame" id="appFrame">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-icon" id="brandMark"></div>
+        <div class="brand-text-wrap">
+          <div class="brand-title" id="topTitle">HisabKhata</div>
+          <div class="brand-subtitle" id="topSub"></div>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <button class="top-btn" id="syncTopBtn" style="display:none"></button>
+        <button class="top-btn" id="langBtn">EN</button>
+        <button class="top-btn top-icon-btn" id="themeBtn" title="Toggle theme"></button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="side-rail" id="sideRail">
+        <div class="rail-nav-stack">
+          <button class="rail-item active" data-tab="cashbox"><span data-ico="wallet"></span><span data-lbl="navCashbox"></span></button>
+          <button class="rail-item" data-tab="baki"><span data-ico="book"></span><span data-lbl="navBaki"></span></button>
+          <button class="rail-item" data-tab="reports"><span data-ico="chart"></span><span data-lbl="navReports"></span></button>
+          <button class="rail-item" data-tab="alerts"><span data-ico="bell"></span><span data-lbl="navAlerts"></span></button>
+          <button class="rail-item" data-tab="settings"><span data-ico="settings"></span><span data-lbl="navSettings"></span></button>
+        </div>
+        <div class="rail-footer" id="railFooter"></div>
+      </aside>
+
+      <main class="content" id="mainContent"></main>
+
+      <div class="dock-wrap" id="dockWrap" style="display:none">
+        <nav class="navbar" id="bottomNav">
+          <button class="nav-item active" data-tab="cashbox"><span data-ico="wallet"></span><span data-lbl="navCashbox"></span></button>
+          <button class="nav-item" data-tab="baki"><span data-ico="book"></span><span data-lbl="navBaki"></span></button>
+          <button class="nav-item" data-tab="reports"><span data-ico="chart"></span><span data-lbl="navReports"></span></button>
+          <button class="nav-item" data-tab="alerts"><span data-ico="bell"></span><span data-lbl="navAlerts"></span></button>
+          <button class="nav-item" data-tab="settings"><span data-ico="settings"></span><span data-lbl="navSettings"></span></button>
+        </nav>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal-sheet" id="modalSheet"></div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    const ICONS = {
+      brand: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h5"/></svg>`,
+      phone: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>`,
+      layout: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>`,
+      sync: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`,
+      moon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+      sun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+      wallet: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,
+      book: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+      chart: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>`,
+      bell: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+      settings: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+      send: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`,
+      search: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+      inArrow: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17"/><path d="M17 17H7V7"/></svg>`,
+      outArrow: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>`,
+      trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+      edit: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+      plus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`,
+      minus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>`,
+      csv: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>`,
+      print: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>`,
+      userPlus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>`,
+      download: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
+      upload: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>`,
+      sparkline: `<svg viewBox="0 0 94 36" width="94" height="36" fill="none"><defs><linearGradient id="spGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.26"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><path d="M2 29 C17 27, 23 16, 37 18 C51 20, 59 8, 73 10 C83 12, 88 5, 92 4 L92 35 L2 35 Z" fill="url(#spGrad)"/><path d="M2 29 C17 27, 23 16, 37 18 C51 20, 59 8, 73 10 C83 12, 88 5, 92 4" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>`,
+    };
+
+    const CAT_MAP = {
+      'Daily Sale': { en: 'Daily Sale', bn: 'দৈনিক বিক্রি' },
+      'Baki Collection': { en: 'Due Collection', bn: 'বাকি আদায়' },
+      'Wholesale Order': { en: 'Wholesale', bn: 'পাইকারি বিক্রি' },
+      'Other Income': { en: 'Other Income', bn: 'অন্যান্য আয়' },
+      'Stock Purchase': { en: 'Stock Purchase', bn: 'মাল ক্রয়' },
+      'Shop Rent': { en: 'Shop Rent', bn: 'দোকান ভাড়া' },
+      'Transport & Tea': { en: 'Transport & Misc', bn: 'পরিবহন ও নাস্তা' },
+      'Electricity & Bills': { en: 'Utility Bills', bn: 'বিদ্যুৎ ও বিল' },
+      'Staff Salary': { en: 'Staff Salary', bn: 'কর্মচারী বেতন' },
+    };
+
+    const PM_MAP = {
+      cash: { en: 'Cash', bn: 'নগদ' },
+      bkash: { en: 'bKash', bn: 'বিকাশ' },
+      nagad: { en: 'Nagad', bn: 'নগদ অ্যাপ' },
+      bank: { en: 'Bank', bn: 'ব্যাংক' },
+    };
+
+    const STR = {
+      en: {
+        appName: 'NC Khata',
+        subLogin: 'Shop ledger synced on Telegram',
+        loginTitle: 'Sign in with Telegram',
+        loginDesc: 'Use your Telegram phone number to sign in and keep your shop ledger synced in your private channel.',
+        phoneLbl: 'Phone number',
+        sendOtp: 'Send code',
+        otpLbl: 'Verification code',
+        twoFaLbl: 'Two-step password',
+        verifyBtn: 'Verify & sign in',
+        demoBtn: 'Try demo store',
+        syncBtn: 'Sync',
+        navCashbox: 'Cashbox',
+        navBaki: 'Customers',
+        navReports: 'Reports',
+        navAlerts: 'Activity',
+        navSettings: 'Settings',
+        netCash: 'Cash balance',
+        todaySale: 'Sales',
+        todayExpense: 'Expenses',
+        duePaboMini: 'Receivable',
+        addIncome: 'Add sale',
+        addExpense: 'Add expense',
+        all: 'All',
+        income: 'Sales',
+        expense: 'Expenses',
+        recentTx: 'Cashbook entries',
+        totalPabo: 'Receivable (Pabo)',
+        totalDibo: 'Payable (Dibo)',
+        netLedger: 'Net due',
+        addCustomer: 'Add customer / party',
+        bakiGiven: 'Give credit',
+        jomaReceived: 'Record payment',
+        sendReminder: 'Send reminder on Telegram',
+        monthlyOverview: 'Cashflow overview',
+        catBreakdown: 'Expense breakdown',
+        summaryTitle: 'Profit & balance sheet',
+        netProfit: 'Net cash surplus',
+        collectionRate: 'Due collection rate',
+        exportCsv: 'Export CSV',
+        printPdf: 'Print statement',
+        backupReportTg: 'Save report to Telegram',
+        quickMsg: 'Send Telegram message',
+        syncNow: 'Sync to Telegram',
+        restoreNow: 'Restore from Telegram',
+        darkMode: 'Dark theme',
+        language: 'Language: English',
+        logout: 'Sign out',
+        mobileView: 'Mobile',
+        wideView: 'Desktop',
+        pToday: 'Today',
+        pWeek: '7 days',
+        pMonth: 'This month',
+        pAll: 'All time',
+        shopProfile: 'Business profile',
+      },
+      bn: {
+        appName: 'এনসি খাতা',
+        subLogin: 'দোকান হিসাব ও টেলিগ্রাম ব্যাকআপ',
+        loginTitle: 'টেলিগ্রাম দিয়ে লগইন',
+        loginDesc: 'আপনার টেলিগ্রাম নম্বর দিয়ে লগইন করুন। দোকানের সব হিসাব আপনার ব্যক্তিগত টেলিগ্রাম চ্যানেলে সুরক্ষিত থাকবে।',
+        phoneLbl: 'মোবাইল নম্বর',
+        sendOtp: 'কোড পাঠান',
+        otpLbl: 'ভেরিফিকেশন কোড',
+        twoFaLbl: 'টু-স্টেপ পাসওয়ার্ড',
+        verifyBtn: 'লগইন করুন',
+        demoBtn: 'ডেমো দোকান দেখুন',
+        syncBtn: 'সিঙ্ক',
+        navCashbox: 'ক্যাশবক্স',
+        navBaki: 'বাকি খাতা',
+        navReports: 'রিপোর্ট',
+        navAlerts: 'অ্যাক্টিভিটি',
+        navSettings: 'সেটিংস',
+        netCash: 'বর্তমান ক্যাশ ব্যালেন্স',
+        todaySale: 'মোট বিক্রি',
+        todayExpense: 'মোট খরচ',
+        duePaboMini: 'মোট পাবো',
+        addIncome: 'বিক্রি যোগ',
+        addExpense: 'খরচ যোগ',
+        all: 'সব',
+        income: 'বিক্রি',
+        expense: 'খরচ',
+        recentTx: 'ক্যাশবুক ভাউচার তালিকা',
+        totalPabo: 'মোট পাবো (বাকি)',
+        totalDibo: 'মোট দিবো (মহাজন)',
+        netLedger: 'নিট বকেয়া স্থিতি',
+        addCustomer: 'নতুন কাস্টমার / মহাজন যোগ করুন',
+        bakiGiven: 'বাকি দিলাম',
+        jomaReceived: 'জমা নিলাম',
+        sendReminder: 'টেলিগ্রামে তাগাদা পাঠান',
+        monthlyOverview: 'মাসিক ক্যাশফ্লো চিত্র',
+        catBreakdown: 'খাতভিত্তিক ব্যয় বিশ্লেষণ',
+        summaryTitle: 'আয়-ব্যয় ও ব্যালেন্স বিবরণী',
+        netProfit: 'নিট নগদ উদ্বৃত্ত',
+        collectionRate: 'বাকি আদায়ের হার',
+        exportCsv: 'CSV ডাউনলোড',
+        printPdf: 'স্টেটমেন্ট প্রিন্ট',
+        backupReportTg: 'রিপোর্ট টেলিগ্রামে সংরক্ষণ',
+        quickMsg: 'টেলিগ্রামে মেসেজ পাঠান',
+        syncNow: 'টেলিগ্রামে ব্যাকআপ নিন',
+        restoreNow: 'টেলিগ্রাম থেকে রিস্টোর করুন',
+        darkMode: 'ডার্ক থিম',
+        language: 'ভাষা: বাংলা',
+        logout: 'লগআউট',
+        mobileView: 'মোবাইল',
+        wideView: 'ডেস্কটপ',
+        pToday: 'আজ',
+        pWeek: '৭ দিন',
+        pMonth: 'এই মাস',
+        pAll: 'সব সময়',
+        shopProfile: 'ব্যবসা প্রতিষ্ঠানের তথ্য',
+      }
+    };
+
+    const BN_DIGITS = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    const STORE_KEY = 'hisab_khata_pro_v3';
+    const DEFAULT_NATIVE_SERVER = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : '';
+    const isCapacitorNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const nowIso = () => new Date().toISOString();
+
+    let state = loadState();
+    let loginFlow = { codeSent: false, requires2fa: false, sessionId: null, phoneCodeHash: null, phone: '', error: '' };
+
+    function getApiBase() {
+      if (state.apiBaseUrl && state.apiBaseUrl.trim()) {
+        return state.apiBaseUrl.trim().replace(/\/+$/, '');
+      }
+      return isCapacitorNative() ? DEFAULT_NATIVE_SERVER : '';
+    }
+
+    function apiUrl(path) {
+      return `${getApiBase()}${path}`;
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (typeof parsed.isDark !== 'boolean') parsed.isDark = true;
+          if (!parsed.period) parsed.period = 'all';
+          if (!parsed.shopAddress) parsed.shopAddress = 'চকবাজার, ঢাকা';
+          if (!parsed.shopPhone) parsed.shopPhone = '+8801711000000';
+          return parsed;
+        } catch (_) {}
+      }
+      return {
+        isBangla: true,
+        isDark: true,
+        wideMode: !isCapacitorNative() && window.innerWidth >= 900,
+        apiBaseUrl: isCapacitorNative() ? DEFAULT_NATIVE_SERVER : '',
+        tab: 'cashbox',
+        period: 'all',
+        selectedCustomerId: null,
+        filterType: 'all',
+        bakiFilter: 'all',
+        search: '',
+        custSearch: '',
+        shopNameCustom: '',
+        shopAddress: 'চকবাজার, ঢাকা',
+        shopPhone: '+8801711000000',
+        account: null,
+        lastSyncedAt: null,
+        transactions: [
+          { id: 't104', voucher: 'VCH-104', type: 'income', amount: 12450, category: 'Daily Sale', pm: 'cash', note: 'সকাল থেকে দুপুরের খুচরা বিক্রি', created_at: nowIso() },
+          { id: 't103', voucher: 'VCH-103', type: 'income', amount: 4200, category: 'Baki Collection', pm: 'bkash', note: 'রহিম স্টোর বিকাশ পেমেন্ট', created_at: nowIso() },
+          { id: 't102', voucher: 'VCH-102', type: 'expense', amount: 3500, category: 'Stock Purchase', pm: 'nagad', note: 'পাইকারি চাল ও তেলের চালান', created_at: nowIso() },
+          { id: 't101', voucher: 'VCH-101', type: 'expense', amount: 450, category: 'Transport & Tea', pm: 'cash', note: 'ভ্যান ভাড়া ও দোকান আপ্যায়ন', created_at: nowIso() },
+        ],
+        customers: [
+          {
+            id: 'c1', name: 'রহিম স্টোর', role: 'customer', contact: '+8801711223344',
+            entries: [
+              { id: 'b2', type: 'paymentReceived', amount: 4200, pm: 'bkash', note: 'বিকাশে জমা', created_at: nowIso() },
+              { id: 'b1', type: 'bakiGiven', amount: 6500, pm: 'cash', note: '৫ বস্তা চাল', created_at: nowIso() },
+            ]
+          },
+          {
+            id: 'c2', name: 'সালাম এন্টারপ্রাইজ', role: 'customer', contact: '@salam_traders',
+            entries: [
+              { id: 'b3', type: 'bakiGiven', amount: 5800, pm: 'cash', note: 'সয়াবিন তেল ২ কার্টন', created_at: nowIso() },
+            ]
+          },
+          {
+            id: 'c3', name: 'করিম ব্রাদার্স', role: 'supplier', contact: '+8801819001122',
+            entries: [
+              { id: 'b4', type: 'paymentReceived', amount: 2000, pm: 'bank', note: 'মহাজন চালান বকেয়া', created_at: nowIso() },
+            ]
+          }
+        ],
+        alerts: [
+          { id: 'a1', title: 'হিসাবখাতা প্রস্তুত', subtitle: 'সকল ভাউচার ও খতিয়ান সিঙ্কের জন্য প্রস্তুত', created_at: nowIso() }
+        ]
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    }
+
+    const t = (k) => STR[state.isBangla ? 'bn' : 'en'][k];
+
+    function evalMathExpr(raw) {
+      if (!raw) return null;
+      const cleaned = String(raw)
+        .replace(/[০-৯]/g, ch => BN_DIGITS.indexOf(ch))
+        .replace(/[^0-9+\-*/.() ]/g, '')
+        .trim();
+      if (!cleaned) return null;
+      try {
+        const val = Function('"use strict"; return (' + cleaned + ')')();
+        if (typeof val === 'number' && isFinite(val) && val > 0) {
+          return Math.round(val * 100) / 100;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function nextVoucherCode() {
+      const count = state.transactions.length + 101;
+      return `VCH-${count}`;
+    }
+
+    function fmtNum(n) {
+      const formatted = Math.round(n).toLocaleString('en-IN');
+      if (!state.isBangla) return formatted;
+      return formatted.replace(/\d/g, d => BN_DIGITS[d]);
+    }
+
+    function fmtMoney(n) {
+      return '৳' + fmtNum(n);
+    }
+
+    function fmtCat(key) {
+      if (CAT_MAP[key]) return state.isBangla ? CAT_MAP[key].bn : CAT_MAP[key].en;
+      return key;
+    }
+
+    function fmtPmLabel(pm) {
+      const item = PM_MAP[pm || 'cash'] || PM_MAP.cash;
+      return state.isBangla ? item.bn : item.en;
+    }
+
+    function fmtDateTime(iso) {
+      const d = new Date(iso);
+      const datePart = d.toLocaleDateString(state.isBangla ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short' });
+      const timePart = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return `${datePart}, ${state.isBangla ? timePart.replace(/\d/g, x => BN_DIGITS[x]) : timePart}`;
+    }
+
+    function todayLabel() {
+      const d = new Date();
+      return d.toLocaleDateString(state.isBangla ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function matchesPeriod(iso) {
+      if (!state.period || state.period === 'all') return true;
+      const d = new Date(iso);
+      const now = new Date();
+      if (state.period === 'today') {
+        return d.toDateString() === now.toDateString();
+      }
+      if (state.period === 'week') {
+        return (now - d) <= 7 * 24 * 3600 * 1000;
+      }
+      if (state.period === 'month') {
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      }
+      return true;
+    }
+
+    function accountDisplayName() {
+      if (state.shopNameCustom && state.shopNameCustom.trim()) return state.shopNameCustom.trim();
+      if (!state.account) return '';
+      if (state.account.isDemo) {
+        return state.isBangla ? 'মদিনা ট্রেডার্স' : 'Madina Traders';
+      }
+      return state.account.firstName;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function custBalance(c) {
+      return c.entries.reduce((acc, e) => acc + (e.type === 'bakiGiven' ? e.amount : -e.amount), 0);
+    }
+
+    function addAlert(title, subtitle) {
+      state.alerts.unshift({ id: 'a_' + Date.now(), title, subtitle, created_at: nowIso() });
+      state.alerts = state.alerts.slice(0, 30);
+    }
+
+    function render() {
+      document.body.classList.toggle('dark', state.isDark);
+      document.body.classList.toggle('lang-bn', state.isBangla);
+      const nativeApp = isCapacitorNative();
+      const switcher = document.querySelector('.preview-switcher');
+      if (switcher) switcher.style.display = nativeApp ? 'none' : '';
+      if (nativeApp) {
+        document.body.style.padding = '0';
+      }
+
+      const frame = document.getElementById('appFrame');
+      frame.classList.toggle('wide-mode', !nativeApp && !!state.wideMode);
+      frame.classList.toggle('logged-in', !!state.account);
+
+      document.getElementById('icoPhone').innerHTML = ICONS.phone;
+      document.getElementById('icoLayout').innerHTML = ICONS.layout;
+      document.getElementById('lblMobileView').textContent = t('mobileView');
+      document.getElementById('lblWideView').textContent = t('wideView');
+      document.getElementById('mobileViewBtn').classList.toggle('active', !state.wideMode);
+      document.getElementById('wideViewBtn').classList.toggle('active', !!state.wideMode);
+
+      document.getElementById('brandMark').innerHTML = ICONS.brand;
+      document.getElementById('syncTopBtn').innerHTML = `${ICONS.sync} <span>${t('syncBtn')}</span>`;
+      document.getElementById('themeBtn').innerHTML = state.isDark ? ICONS.sun : ICONS.moon;
+      document.getElementById('langBtn').textContent = state.isBangla ? 'EN' : 'বাংলা';
+      document.getElementById('topTitle').textContent = t('appName');
+
+      const subEl = document.getElementById('topSub');
+      if (state.account) {
+        const modeTxt = state.account.isDemo
+          ? (state.isBangla ? 'ডেমো স্টোর' : 'Demo store')
+          : 'Telegram Vault';
+        subEl.textContent = `${accountDisplayName()} · ${modeTxt}`;
+        document.getElementById('railFooter').innerHTML = `
+          <div style="font-weight:600;color:var(--text-primary);margin-bottom:2px">${accountDisplayName()}</div>
+          <div>${state.shopAddress || ''}</div>
+          <div style="margin-top:6px;font-size:11px;color:var(--text-muted)">${state.isBangla ? 'সিঙ্ক' : 'Sync'}: ${state.lastSyncedAt || (state.isBangla ? 'প্রস্তুত' : 'Ready')}</div>
+        `;
+      } else {
+        subEl.textContent = t('subLogin');
+      }
+
+      const dock = document.getElementById('dockWrap');
+      const syncBtn = document.getElementById('syncTopBtn');
+      if (!state.account) {
+        dock.style.display = 'none';
+        syncBtn.style.display = 'none';
+        renderLogin();
+        return;
+      }
+
+      dock.style.display = 'block';
+      syncBtn.style.display = 'inline-flex';
+      document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = ICONS[el.dataset.ico]; });
+      document.querySelectorAll('[data-lbl]').forEach(el => { el.textContent = t(el.dataset.lbl); });
+      document.querySelectorAll('.nav-item, .rail-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === state.tab);
+      });
+
+      const content = document.getElementById('mainContent');
+      if (state.tab === 'cashbox') renderCashbox(content);
+      else if (state.tab === 'baki') renderBaki(content);
+      else if (state.tab === 'reports') renderReports(content);
+      else if (state.tab === 'alerts') renderAlerts(content);
+      else if (state.tab === 'settings') renderSettings(content);
+    }
+
+    function renderLogin() {
+      const el = document.getElementById('mainContent');
+      el.innerHTML = `
+        <div class="view-anim" style="max-width:380px;margin:24px auto 0">
+          <h2 style="margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-0.015em">${t('loginTitle')}</h2>
+          <p style="margin:0 0 18px;font-size:13.5px;color:var(--text-secondary);line-height:1.55">${t('loginDesc')}</p>
+
+          <div class="card">
+            <label class="label-sm" style="display:block;margin-bottom:6px">${t('phoneLbl')}</label>
+            <input class="input" id="phoneInput" placeholder="+880 17XX-XXXXXX" value="${loginFlow.phone}" ${loginFlow.codeSent ? 'disabled' : ''} />
+            ${loginFlow.codeSent ? `
+              <label class="label-sm" style="display:block;margin-bottom:6px">${t('otpLbl')}</label>
+              <input class="input" id="otpInput" placeholder="12345" />
+            ` : ''}
+            ${loginFlow.requires2fa ? `
+              <label class="label-sm" style="display:block;margin-bottom:6px">${t('twoFaLbl')}</label>
+              <input class="input" id="twoFaInput" type="password" placeholder="••••••••" />
+            ` : ''}
+            ${isCapacitorNative() ? `
+              <label class="label-sm" style="display:block;margin-bottom:6px">${state.isBangla ? 'সার্ভার URL' : 'Server URL'}</label>
+              <input class="input" id="loginServerUrl" value="${getApiBase()}" placeholder="http://127.0.0.1:8000" />
+            ` : ''}
+            ${loginFlow.error ? `<div style="color:var(--negative);font-size:12.5px;margin-bottom:10px">${loginFlow.error}</div>` : ''}
+
+            <button class="btn btn-primary btn-pill" id="tgSubmitBtn">${loginFlow.codeSent ? t('verifyBtn') : t('sendOtp')}</button>
+            ${loginFlow.codeSent ? `<button class="btn btn-secondary btn-pill" id="resetPhoneBtn" style="margin-top:8px">${state.isBangla ? 'নম্বর পরিবর্তন' : 'Change number'}</button>` : ''}
+          </div>
+
+          <button class="btn btn-secondary btn-pill" id="demoLoginBtn">${t('demoBtn')}</button>
+        </div>
+      `;
+
+      document.getElementById('demoLoginBtn').onclick = () => {
+        state.account = {
+          sessionId: 'demo',
+          firstName: 'Madina Traders',
+          phone: '+8801711000000',
+          vaultTitle: 'Telegram Vault',
+          isDemo: true
+        };
+        addAlert(state.isBangla ? 'ডেমো দোকান চালু হয়েছে' : 'Demo store opened', accountDisplayName());
+        saveState();
+        render();
+      };
+
+      const resetBtn = document.getElementById('resetPhoneBtn');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          loginFlow = { codeSent: false, requires2fa: false, sessionId: null, phoneCodeHash: null, phone: '', error: '' };
+          render();
+        };
+      }
+
+      document.getElementById('tgSubmitBtn').onclick = async () => {
+        loginFlow.error = '';
+        const srvEl = document.getElementById('loginServerUrl');
+        if (srvEl) {
+          state.apiBaseUrl = srvEl.value.trim();
+          saveState();
+        }
+        if (!loginFlow.codeSent) {
+          const phone = document.getElementById('phoneInput').value.trim();
+          if (!phone) { loginFlow.error = state.isBangla ? 'মোবাইল নম্বর লিখুন' : 'Enter phone number'; render(); return; }
+          loginFlow.phone = phone;
+          try {
+            const res = await fetch(apiUrl('/api/auth/send-code'), {
+              method: 'POST', headers: {'Content-Type':'application/json'},
+              body: JSON.stringify({ phone })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Request failed');
+            loginFlow.sessionId = data.session_id;
+            loginFlow.phoneCodeHash = data.phone_code_hash;
+            loginFlow.codeSent = true;
+            showToast(state.isBangla ? 'টেলিগ্রামে কোড পাঠানো হয়েছে' : 'Code sent to Telegram');
+          } catch (e) {
+            loginFlow.error = e.message;
+          }
+          render();
+        } else {
+          const code = document.getElementById('otpInput').value.trim();
+          const pwdEl = document.getElementById('twoFaInput');
+          const password = pwdEl ? pwdEl.value : undefined;
+          try {
+            const res = await fetch(apiUrl('/api/auth/verify-code'), {
+              method: 'POST', headers: {'Content-Type':'application/json'},
+              body: JSON.stringify({
+                session_id: loginFlow.sessionId,
+                phone: loginFlow.phone,
+                code,
+                phone_code_hash: loginFlow.phoneCodeHash,
+                password
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Invalid code');
+            if (data.requires_2fa) { loginFlow.requires2fa = true; render(); return; }
+            state.account = {
+              sessionId: data.session_id,
+              firstName: data.user.first_name,
+              phone: data.user.phone,
+              vaultTitle: data.user.vault_channel_title,
+              isDemo: false
+            };
+            addAlert('Telegram connected', `${data.user.first_name} (${data.user.phone})`);
+            saveState();
+            render();
+          } catch (e) {
+            loginFlow.error = e.message;
+            render();
+          }
+        }
+      };
+    }
+
+    function renderCashbox(el) {
+      const periodTxs = state.transactions.filter(x => matchesPeriod(x.created_at));
+      const income = periodTxs.filter(x => x.type === 'income').reduce((a, b) => a + b.amount, 0);
+      const expense = periodTxs.filter(x => x.type === 'expense').reduce((a, b) => a + b.amount, 0);
+      const net = income - expense;
+      const pabo = state.customers.reduce((s, c) => s + Math.max(0, custBalance(c)), 0);
+
+      const list = periodTxs.filter((x, idx) => {
+        if (!x.voucher) x.voucher = `VCH-${100 + state.transactions.length - idx}`;
+        if (state.filterType !== 'all' && x.type !== state.filterType) return false;
+        if (state.search) {
+          const hay = `${x.voucher} ${x.category} ${fmtCat(x.category)} ${x.note}`.toLowerCase();
+          if (!hay.includes(state.search.toLowerCase())) return false;
+        }
+        return true;
+      });
+
+      el.innerHTML = `
+        <div class="view-anim">
+          <div class="desktop-kpi-strip">
+            <div class="stat-card">
+              <div class="label-sm">${t('netCash')}</div>
+              <div class="stat-figure">${fmtMoney(net)}</div>
+            </div>
+            <div class="stat-card">
+              <div class="label-sm">${t('todaySale')}</div>
+              <div class="stat-figure text-pos">+${fmtMoney(income)}</div>
+            </div>
+            <div class="stat-card">
+              <div class="label-sm">${t('todayExpense')}</div>
+              <div class="stat-figure text-neg">-${fmtMoney(expense)}</div>
+            </div>
+            <div class="stat-card">
+              <div class="label-sm">${t('duePaboMini')}</div>
+              <div class="stat-figure">${fmtMoney(pabo)}</div>
+            </div>
+          </div>
+
+          <div class="wide-grid">
+            <div>
+              <div class="hero-surface mobile-hero-only">
+                <div class="hero-top">
+                  <span class="label-sm">${t('netCash')}</span>
+                  <span class="date-pill">${todayLabel()}</span>
+                </div>
+                <div class="hero-main-row">
+                  <div class="balance-figure">${fmtMoney(net)}</div>
+                  <div class="sparkline-box">${ICONS.sparkline}</div>
+                </div>
+                <div class="metrics-strip">
+                  <div>
+                    <div class="label-sm">${t('todaySale')}</div>
+                    <div class="metric-val text-pos">+${fmtMoney(income)}</div>
+                  </div>
+                  <div>
+                    <div class="label-sm">${t('todayExpense')}</div>
+                    <div class="metric-val text-neg">-${fmtMoney(expense)}</div>
+                  </div>
+                  <div>
+                    <div class="label-sm">${t('duePaboMini')}</div>
+                    <div class="metric-val">${fmtMoney(pabo)}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <button class="btn btn-primary btn-pill" id="addInBtn">${ICONS.plus} ${t('addIncome')}</button>
+                <button class="btn btn-secondary btn-pill" id="addExBtn">${ICONS.minus} ${t('addExpense')}</button>
+              </div>
+
+              <div class="period-bar" style="margin-bottom:12px">
+                <button class="period-chip ${state.period==='all'?'active':''}" data-p="all">${t('pAll')}</button>
+                <button class="period-chip ${state.period==='today'?'active':''}" data-p="today">${t('pToday')}</button>
+                <button class="period-chip ${state.period==='week'?'active':''}" data-p="week">${t('pWeek')}</button>
+                <button class="period-chip ${state.period==='month'?'active':''}" data-p="month">${t('pMonth')}</button>
+              </div>
+
+              <div class="desktop-side-panel">
+                <div class="card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                    <span class="section-heading">${state.isBangla ? 'ক্যাশফ্লো গতিপ্রকৃতি' : 'Cashflow trend'}</span>
+                    <span class="date-pill">${todayLabel()}</span>
+                  </div>
+                  <div style="padding:6px 0">${ICONS.sparkline.replace('width="94" height="36"', 'width="100%" height="56"')}</div>
+                </div>
+                <div class="card" style="margin-bottom:0">
+                  <div class="section-heading" style="margin-bottom:8px">${state.isBangla ? 'শীর্ষ বকেয়া কাস্টমার' : 'Top receivables'}</div>
+                  ${state.customers.filter(c => custBalance(c) > 0).slice(0, 3).map(c => `
+                    <div class="kv-row" style="cursor:pointer" data-jumpcust="${c.id}">
+                      <span class="bn-ledger">${c.name}</span>
+                      <strong class="text-pos">${fmtMoney(custBalance(c))}</strong>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="toolbar-stack">
+                <div class="search-wrap">
+                  <span class="search-icon">${ICONS.search}</span>
+                  <input class="input" id="searchInput" placeholder="${state.isBangla ? 'ভাউচার নং, খাত বা বিবরণ খুঁজুন...' : 'Search voucher, category, or note...'}" value="${state.search}" />
+                </div>
+
+                <div class="segmented-track">
+                  <button class="seg-btn ${state.filterType==='all'?'active':''}" data-f="all">${t('all')}</button>
+                  <button class="seg-btn ${state.filterType==='income'?'active':''}" data-f="income">${t('income')}</button>
+                  <button class="seg-btn ${state.filterType==='expense'?'active':''}" data-f="expense">${t('expense')}</button>
+                </div>
+              </div>
+
+              <div class="section-bar">
+                <span class="section-heading">${t('recentTx')}</span>
+                <span class="section-count">${fmtNum(list.length)}</span>
+              </div>
+
+              ${list.length === 0 ? `
+                <div class="card" style="text-align:center;color:var(--text-muted);padding:32px 16px">
+                  ${state.isBangla ? 'কোনো ভাউচার পাওয়া যায়নি' : 'No vouchers found'}
+                </div>
+              ` : `
+                <div class="list-group">
+                  ${list.map(tx => `
+                    <div class="list-row clickable" data-vch="${tx.id}">
+                      <div class="row-left">
+                        <div class="icon-slot ${tx.type==='income'?'text-pos':'text-neg'}">
+                          ${tx.type==='income' ? ICONS.inArrow : ICONS.outArrow}
+                        </div>
+                        <div style="min-width:0">
+                          <div class="row-title-wrap">
+                            <span class="row-title">${fmtCat(tx.category)}</span>
+                            <span class="neutral-pill">${fmtPmLabel(tx.pm)}</span>
+                            <span class="voucher-code">#${tx.voucher || 'VCH'}</span>
+                          </div>
+                          <div class="row-sub">${tx.note ? `<span class="bn-ledger">${tx.note}</span> · ` : ''}${fmtDateTime(tx.created_at)}</div>
+                        </div>
+                      </div>
+                      <div class="row-right">
+                        <div class="row-amount ${tx.type==='income'?'text-pos':'text-neg'}">${tx.type==='income'?'+':'-'}${fmtMoney(tx.amount)}</div>
+                        <div class="row-sub">${state.isBangla ? 'রিসিট দেখুন' : 'Receipt'}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('addInBtn').onclick = () => openCashModal('income');
+      document.getElementById('addExBtn').onclick = () => openCashModal('expense');
+      document.getElementById('searchInput').oninput = (e) => { state.search = e.target.value; render(); };
+      el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { state.filterType = b.dataset.f; render(); });
+      el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { state.period = b.dataset.p; saveState(); render(); });
+      el.querySelectorAll('[data-jumpcust]').forEach(r => r.onclick = () => {
+        state.tab = 'baki';
+        state.selectedCustomerId = r.dataset.jumpcust;
+        render();
+      });
+      el.querySelectorAll('[data-vch]').forEach(row => {
+        row.onclick = () => {
+          const tx = state.transactions.find(x => x.id === row.dataset.vch);
+          if (tx) openVoucherModal(tx);
+        };
+      });
+    }
+
+    function openVoucherModal(tx) {
+      openModal(`
+        <div class="voucher-sheet">
+          <div class="voucher-head">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:var(--text-primary)">${accountDisplayName()}</div>
+              <div style="font-size:11.5px;color:var(--text-muted)">${state.shopAddress || ''} · ${state.shopPhone || ''}</div>
+            </div>
+            <span class="neutral-pill">#${tx.voucher || 'VCH-100'}</span>
+          </div>
+          <div class="voucher-line"><span>${state.isBangla ? 'ধরন' : 'Type'}</span><strong>${tx.type === 'income' ? t('income') : t('expense')}</strong></div>
+          <div class="voucher-line"><span>${state.isBangla ? 'খাত' : 'Category'}</span><strong>${fmtCat(tx.category)}</strong></div>
+          <div class="voucher-line"><span>${state.isBangla ? 'মাধ্যম' : 'Method'}</span><strong>${fmtPmLabel(tx.pm)}</strong></div>
+          <div class="voucher-line"><span>${state.isBangla ? 'তারিখ ও সময়' : 'Date & time'}</span><strong>${fmtDateTime(tx.created_at)}</strong></div>
+          <div class="voucher-line"><span>${state.isBangla ? 'বিবরণ' : 'Note'}</span><strong class="bn-ledger">${tx.note || '—'}</strong></div>
+          <div class="voucher-line" style="border-top:1px solid var(--border);margin-top:6px;padding-top:10px;font-size:15px">
+            <span>${state.isBangla ? 'মোট পরিমাণ' : 'Total amount'}</span>
+            <strong class="${tx.type==='income'?'text-pos':'text-neg'}">${fmtMoney(tx.amount)}</strong>
+          </div>
+        </div>
+        <div class="grid-3">
+          <button class="btn btn-secondary btn-pill" id="vPrintBtn">${ICONS.print} ${state.isBangla ? 'প্রিন্ট' : 'Print'}</button>
+          <button class="btn btn-secondary btn-pill" id="vEditBtn">${ICONS.edit} ${state.isBangla ? 'এডিট' : 'Edit'}</button>
+          <button class="btn btn-danger-outline btn-pill" id="vDelBtn">${ICONS.trash} ${state.isBangla ? 'মুছুন' : 'Delete'}</button>
+        </div>
+      `, null, true);
+
+      document.getElementById('vPrintBtn').onclick = () => window.print();
+      document.getElementById('vEditBtn').onclick = () => { closeModal(); openCashModal(tx.type, tx); };
+      document.getElementById('vDelBtn').onclick = () => {
+        state.transactions = state.transactions.filter(x => x.id !== tx.id);
+        saveState(); closeModal(); render();
+        showToast(state.isBangla ? 'ভাউচার মুছে ফেলা হয়েছে' : 'Voucher deleted');
+      };
+    }
+
+    function openCashModal(type, existingTx = null) {
+      let chosenPm = existingTx ? (existingTx.pm || 'cash') : 'cash';
+      const cats = type === 'income'
+        ? ['Daily Sale', 'Baki Collection', 'Wholesale Order', 'Other Income']
+        : ['Stock Purchase', 'Shop Rent', 'Transport & Tea', 'Electricity & Bills', 'Staff Salary'];
+
+      openModal(`
+        <h3 style="margin:0 0 12px;font-size:17px;font-weight:600">${existingTx ? (state.isBangla ? 'ভাউচার সম্পাদনা' : 'Edit voucher') : (type === 'income' ? t('addIncome') : t('addExpense'))}</h3>
+        <input class="input" id="mAmt" type="text" inputmode="decimal" value="${existingTx ? existingTx.amount : ''}" placeholder="${state.isBangla ? 'টাকার পরিমাণ বা হিসাব লিখুন (যেমন 250*4)' : 'Amount or math (e.g. 250*4)'}" autofocus />
+        <div class="calc-preview" id="calcPreview"></div>
+        <div class="preset-row">
+          ${[100, 500, 1000, 5000].map(v => `<button type="button" class="preset-btn" data-add="${v}">+${fmtMoney(v)}</button>`).join('')}
+        </div>
+        <div class="pm-grid" id="pmSelector">
+          ${['cash','bkash','nagad','bank'].map(k => `<button type="button" class="pm-choice ${k===chosenPm?'active':''}" data-pm="${k}">${fmtPmLabel(k)}</button>`).join('')}
+        </div>
+        <select class="input" id="mCat">
+          ${cats.map(c => `<option value="${c}" ${existingTx && existingTx.category === c ? 'selected' : ''}>${fmtCat(c)}</option>`).join('')}
+        </select>
+        <input class="input" id="mNote" value="${existingTx ? (existingTx.note || '') : ''}" placeholder="${state.isBangla ? 'ভাউচার নোট বা রেফারেন্স' : 'Voucher note or reference'}" />
+        <button class="btn btn-primary btn-pill" id="mSave">${state.isBangla ? 'ভাউচার সংরক্ষণ করুন' : 'Save voucher'}</button>
+      `, () => {
+        const amt = evalMathExpr(document.getElementById('mAmt').value);
+        if (!amt || amt <= 0) return;
+        if (existingTx) {
+          existingTx.amount = amt;
+          existingTx.pm = chosenPm;
+          existingTx.category = document.getElementById('mCat').value;
+          existingTx.note = document.getElementById('mNote').value.trim();
+        } else {
+          state.transactions.unshift({
+            id: 't_' + Date.now(),
+            voucher: nextVoucherCode(),
+            type,
+            amount: amt,
+            pm: chosenPm,
+            category: document.getElementById('mCat').value,
+            note: document.getElementById('mNote').value.trim(),
+            created_at: nowIso()
+          });
+        }
+        saveState(); closeModal(); render();
+      });
+
+      const amtInput = document.getElementById('mAmt');
+      const previewEl = document.getElementById('calcPreview');
+      const updateCalc = () => {
+        const val = evalMathExpr(amtInput.value);
+        previewEl.textContent = (val && /[+\-*/]/.test(amtInput.value)) ? `= ${fmtMoney(val)}` : '';
+      };
+      amtInput.oninput = updateCalc;
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.onclick = () => {
+          const cur = evalMathExpr(amtInput.value) || 0;
+          amtInput.value = String(cur + Number(btn.dataset.add));
+          updateCalc();
+        };
+      });
+      document.querySelectorAll('#pmSelector .pm-choice').forEach(btn => {
+        btn.onclick = () => {
+          chosenPm = btn.dataset.pm;
+          document.querySelectorAll('#pmSelector .pm-choice').forEach(x => x.classList.toggle('active', x === btn));
+        };
+      });
+    }
+
+    function renderBaki(el) {
+      if (state.selectedCustomerId) {
+        const c = state.customers.find(x => x.id === state.selectedCustomerId);
+        if (c) return renderCustomerDetail(el, c);
+      }
+      const pabo = state.customers.reduce((s, c) => s + Math.max(0, custBalance(c)), 0);
+      const dibo = state.customers.reduce((s, c) => s + Math.max(0, -custBalance(c)), 0);
+      const netDue = pabo - dibo;
+
+      const custs = state.customers.filter(c => {
+        const bal = custBalance(c);
+        if (state.bakiFilter === 'pabo' && bal <= 0) return false;
+        if (state.bakiFilter === 'dibo' && bal >= 0) return false;
+        if (state.custSearch && !(`${c.name} ${c.contact}`.toLowerCase().includes(state.custSearch.toLowerCase()))) return false;
+        return true;
+      });
+
+      el.innerHTML = `
+        <div class="wide-grid view-anim">
+          <div>
+            <div class="hero-surface">
+              <div class="label-sm">${t('netLedger')}</div>
+              <div class="balance-figure" style="margin:6px 0 14px">${fmtMoney(netDue)}</div>
+              <div class="grid-2" style="margin-bottom:0;padding-top:12px;border-top:1px solid var(--border)">
+                <div>
+                  <div class="label-sm">${t('totalPabo')}</div>
+                  <div class="metric-val text-pos">${fmtMoney(pabo)}</div>
+                </div>
+                <div>
+                  <div class="label-sm">${t('totalDibo')}</div>
+                  <div class="metric-val text-neg">${fmtMoney(dibo)}</div>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-pill" id="addCustBtn" style="margin-bottom:14px">${ICONS.userPlus} ${t('addCustomer')}</button>
+          </div>
+
+          <div>
+            <div class="toolbar-stack">
+              <div class="search-wrap">
+                <span class="search-icon">${ICONS.search}</span>
+                <input class="input" id="custSearchInput" placeholder="${state.isBangla ? 'নাম বা নম্বর খুঁজুন...' : 'Search name or phone...'}" value="${state.custSearch}" />
+              </div>
+
+              <div class="segmented-track">
+                <button class="seg-btn ${state.bakiFilter==='all'?'active':''}" data-bf="all">${t('all')} (${fmtNum(state.customers.length)})</button>
+                <button class="seg-btn ${state.bakiFilter==='pabo'?'active':''}" data-bf="pabo">${state.isBangla ? 'পাবো' : 'Receivable'}</button>
+                <button class="seg-btn ${state.bakiFilter==='dibo'?'active':''}" data-bf="dibo">${state.isBangla ? 'দিবো' : 'Payable'}</button>
+              </div>
+            </div>
+
+            <div class="list-group">
+              ${custs.map(c => {
+                const bal = custBalance(c);
+                const roleLabel = c.role === 'supplier'
+                  ? (state.isBangla ? 'মহাজন' : 'Supplier')
+                  : (state.isBangla ? 'কাস্টমার' : 'Customer');
+                const statusTxt = bal > 0
+                  ? (state.isBangla ? 'পাবো' : 'Receivable')
+                  : (bal < 0 ? (state.isBangla ? 'দিবো' : 'Payable') : (state.isBangla ? 'পরিশোধিত' : 'Settled'));
+                return `
+                  <div class="list-row clickable" data-cust="${c.id}">
+                    <div class="row-left">
+                      <div class="avatar-slot">${c.name.slice(0, 1)}</div>
+                      <div style="min-width:0">
+                        <div class="row-title-wrap">
+                          <span class="row-title bn-ledger">${c.name}</span>
+                          <span class="neutral-pill">${roleLabel}</span>
+                        </div>
+                        <div class="row-sub">${c.contact || '—'} · ${fmtNum(c.entries.length)} ${state.isBangla ? 'টি এন্ট্রি' : 'txns'}</div>
+                      </div>
+                    </div>
+                    <div class="row-right">
+                      <div class="row-amount ${bal > 0 ? 'text-pos' : (bal < 0 ? 'text-neg' : '')}">${fmtMoney(Math.abs(bal))}</div>
+                      <div class="row-sub">${statusTxt}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('custSearchInput').oninput = (e) => { state.custSearch = e.target.value; render(); };
+      el.querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { state.bakiFilter = b.dataset.bf; render(); });
+      document.getElementById('addCustBtn').onclick = () => {
+        openModal(`
+          <h3 style="margin:0 0 12px;font-size:17px;font-weight:600">${t('addCustomer')}</h3>
+          <input class="input" id="cName" placeholder="${state.isBangla ? 'কাস্টমার বা মহাজনের নাম' : 'Party name'}" />
+          <select class="input" id="cRole">
+            <option value="customer">${state.isBangla ? 'কাস্টমার (খুচরা/পাইকারি)' : 'Customer'}</option>
+            <option value="supplier">${state.isBangla ? 'মহাজন / সাপ্লায়ার' : 'Supplier'}</option>
+          </select>
+          <input class="input" id="cContact" placeholder="${state.isBangla ? 'মোবাইল নম্বর বা @username' : 'Phone or @username'}" />
+          <button class="btn btn-primary btn-pill" id="mSave">${state.isBangla ? 'সেভ করুন' : 'Save'}</button>
+        `, () => {
+          const name = document.getElementById('cName').value.trim();
+          if (!name) return;
+          state.customers.unshift({
+            id: 'c_' + Date.now(),
+            name,
+            role: document.getElementById('cRole').value,
+            contact: document.getElementById('cContact').value.trim(),
+            entries: []
+          });
+          saveState(); closeModal(); render();
+        });
+      };
+
+      el.querySelectorAll('[data-cust]').forEach(card => {
+        card.onclick = () => { state.selectedCustomerId = card.dataset.cust; render(); };
+      });
+    }
+
+    function renderCustomerDetail(el, c) {
+      const bal = custBalance(c);
+      // Compute chronological running balance (জের)
+      const chronological = [...c.entries].reverse();
+      let running = 0;
+      const withRunning = chronological.map(e => {
+        running += (e.type === 'bakiGiven' ? e.amount : -e.amount);
+        return { ...e, runningAfter: running };
+      }).reverse();
+
+      el.innerHTML = `
+        <div class="view-anim">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <button class="top-btn" id="backCust">← ${state.isBangla ? 'খতিয়ান তালিকা' : 'Back'}</button>
+            <button class="top-btn" onclick="window.print()">${ICONS.print} ${state.isBangla ? 'খতিয়ান প্রিন্ট' : 'Print statement'}</button>
+          </div>
+          <div class="hero-surface">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <div class="bn-ledger" style="font-size:19px;font-weight:700">${c.name}</div>
+                <div class="row-sub">${c.contact || '—'}</div>
+              </div>
+              <span class="neutral-pill">${c.role === 'supplier' ? (state.isBangla ? 'মহাজন' : 'Supplier') : (state.isBangla ? 'কাস্টমার' : 'Customer')}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+              <span class="label-sm">${bal >= 0 ? (state.isBangla ? 'বর্তমান পাবো (জের)' : 'Closing receivable') : (state.isBangla ? 'বর্তমান দিবো (জের)' : 'Closing payable')}</span>
+              <strong class="stat-figure ${bal >= 0 ? 'text-pos' : 'text-neg'}" style="margin:0">${fmtMoney(Math.abs(bal))}</strong>
+            </div>
+            ${bal > 0 ? `<button class="btn btn-secondary btn-pill" id="remindBtn" style="margin-top:12px">${ICONS.send} ${t('sendReminder')}</button>` : ''}
+          </div>
+
+          <div class="grid-2">
+            <button class="btn btn-secondary btn-pill" id="bakiBtn">${ICONS.plus} ${t('bakiGiven')}</button>
+            <button class="btn btn-primary btn-pill" id="jomaBtn">${ICONS.minus} ${t('jomaReceived')}</button>
+          </div>
+
+          <div class="section-bar">
+            <span class="section-heading">${state.isBangla ? 'খতিয়ান বিবরণী (চলমান জেরসহ)' : 'Ledger entries (with running balance)'}</span>
+          </div>
+
+          <div class="list-group">
+            ${withRunning.map(e => `
+              <div class="list-row no-icon">
+                <div>
+                  <div class="row-title-wrap">
+                    <span class="row-title">${e.type === 'bakiGiven' ? (state.isBangla ? 'বাকি প্রদান' : 'Credit given') : (state.isBangla ? 'জমা গ্রহণ' : 'Payment received')}</span>
+                    <span class="neutral-pill">${fmtPmLabel(e.pm)}</span>
+                  </div>
+                  <div class="row-sub">${e.note ? `<span class="bn-ledger">${e.note}</span> · ` : ''}${fmtDateTime(e.created_at)}</div>
+                </div>
+                <div class="row-right">
+                  <div class="row-amount ${e.type === 'bakiGiven' ? 'text-neg' : 'text-pos'}">${e.type === 'bakiGiven' ? '+' : '-'}${fmtMoney(e.amount)}</div>
+                  <div class="row-sub">${state.isBangla ? 'জের' : 'Bal'}: ${fmtMoney(Math.abs(e.runningAfter))}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('backCust').onclick = () => { state.selectedCustomerId = null; render(); };
+      document.getElementById('bakiBtn').onclick = () => openBakiModal(c, 'bakiGiven');
+      document.getElementById('jomaBtn').onclick = () => openBakiModal(c, 'paymentReceived');
+      const remBtn = document.getElementById('remindBtn');
+      if (remBtn) {
+        remBtn.onclick = async () => {
+          const msg = `Assalamu Alaikum ${c.name}, ${accountDisplayName()} theke apnar baki ${fmtMoney(bal)}. Dhonnobad.`;
+          if (!state.account.isDemo) {
+            await fetch(apiUrl('/api/telegram/send-reminder'), {
+              method: 'POST', headers: {'Content-Type':'application/json'},
+              body: JSON.stringify({ session_id: state.account.sessionId, target: c.contact, message: msg })
+            });
+          }
+          addAlert(state.isBangla ? 'তাগাদা পাঠানো হয়েছে' : 'Reminder sent', `${c.name} (${fmtMoney(bal)})`);
+          saveState();
+          showToast(state.isBangla ? 'টেলিগ্রামে পাঠানো হয়েছে' : 'Sent on Telegram');
+        };
+      }
+    }
+
+    function openBakiModal(customer, type) {
+      let chosenPm = 'cash';
+      openModal(`
+        <h3 style="margin:0 0 12px;font-size:17px;font-weight:600">${type === 'bakiGiven' ? t('bakiGiven') : t('jomaReceived')}</h3>
+        <input class="input" id="bAmt" type="text" inputmode="decimal" placeholder="${state.isBangla ? 'টাকার পরিমাণ বা হিসাব (যেমন 650*5)' : 'Amount or math (e.g. 650*5)'}" autofocus />
+        <div class="pm-grid" id="pmSelectorBaki">
+          ${['cash','bkash','nagad','bank'].map(k => `<button type="button" class="pm-choice ${k==='cash'?'active':''}" data-pm="${k}">${fmtPmLabel(k)}</button>`).join('')}
+        </div>
+        <input class="input" id="bNote" placeholder="${state.isBangla ? 'মালের বিবরণ বা চালান নং' : 'Goods or invoice reference'}" />
+        <button class="btn btn-primary btn-pill" id="mSave">${state.isBangla ? 'সেভ করুন' : 'Save'}</button>
+      `, () => {
+        const amt = evalMathExpr(document.getElementById('bAmt').value);
+        if (!amt || amt <= 0) return;
+        customer.entries.unshift({ id: 'e_' + Date.now(), type, pm: chosenPm, amount: amt, note: document.getElementById('bNote').value.trim(), created_at: nowIso() });
+        saveState(); closeModal(); render();
+      });
+
+      document.querySelectorAll('#pmSelectorBaki .pm-choice').forEach(btn => {
+        btn.onclick = () => {
+          chosenPm = btn.dataset.pm;
+          document.querySelectorAll('#pmSelectorBaki .pm-choice').forEach(x => x.classList.toggle('active', x === btn));
+        };
+      });
+    }
+
+    function renderReports(el) {
+      const income = state.transactions.filter(x => x.type === 'income').reduce((a, b) => a + b.amount, 0);
+      const expense = state.transactions.filter(x => x.type === 'expense').reduce((a, b) => a + b.amount, 0);
+      const net = income - expense;
+      const pabo = state.customers.reduce((s, c) => s + Math.max(0, custBalance(c)), 0);
+      const dibo = state.customers.reduce((s, c) => s + Math.max(0, -custBalance(c)), 0);
+
+      const totalGiven = state.customers.reduce((s, c) => s + c.entries.filter(e => e.type === 'bakiGiven').reduce((a, b) => a + b.amount, 0), 0);
+      const totalCollected = state.customers.reduce((s, c) => s + c.entries.filter(e => e.type === 'paymentReceived').reduce((a, b) => a + b.amount, 0), 0);
+      const recoveryPct = totalGiven > 0 ? Math.min(100, Math.round((totalCollected / totalGiven) * 100)) : 100;
+
+      // Category expense breakdown
+      const expTotals = {};
+      state.transactions.filter(x => x.type === 'expense').forEach(x => {
+        expTotals[x.category] = (expTotals[x.category] || 0) + x.amount;
+      });
+      const expEntries = Object.entries(expTotals).sort((a, b) => b[1] - a[1]);
+
+      const max = Math.max(1, income, expense, pabo, dibo);
+      const bars = [
+        { label: state.isBangla ? 'মোট বিক্রি' : 'Sales', val: income, color: 'var(--accent)' },
+        { label: state.isBangla ? 'মোট খরচ' : 'Expenses', val: expense, color: 'var(--text-secondary)' },
+        { label: state.isBangla ? 'বাকি পাবো' : 'Receivable', val: pabo, color: 'var(--text-muted)' },
+        { label: state.isBangla ? 'মহাজন দিবো' : 'Payable', val: dibo, color: 'var(--text-muted)' },
+      ];
+
+      const r = 24;
+      const circ = 2 * Math.PI * r;
+      const dash = (recoveryPct / 100) * circ;
+
+      el.innerHTML = `
+        <div class="wide-grid-equal view-anim">
+          <div>
+            <div class="card">
+              <div class="section-heading">${t('monthlyOverview')}</div>
+              <div class="metric-bars">
+                ${bars.map(b => `
+                  <div>
+                    <div class="mbar-top"><span>${b.label}</span><strong>${fmtMoney(b.val)}</strong></div>
+                    <div class="mbar-track"><div class="mbar-fill" style="width:${Math.max(4, (b.val / max) * 100)}%;background:${b.color}"></div></div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="analytics-ring-row">
+                <div class="donut-wrap">
+                  <svg width="60" height="60" viewBox="0 0 60 60" style="transform:rotate(-90deg)">
+                    <circle cx="30" cy="30" r="${r}" fill="none" stroke="var(--surface-secondary)" stroke-width="5.5" />
+                    <circle cx="30" cy="30" r="${r}" fill="none" stroke="var(--accent)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${dash} ${circ}" />
+                  </svg>
+                  <span class="donut-pct">${fmtNum(recoveryPct)}%</span>
+                </div>
+                <div>
+                  <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${t('collectionRate')}</div>
+                  <div class="row-sub" style="white-space:normal">${fmtMoney(totalCollected)} / ${fmtMoney(totalGiven)}</div>
+                </div>
+              </div>
+            </div>
+
+            ${expEntries.length > 0 ? `
+              <div class="card">
+                <div class="section-heading" style="margin-bottom:8px">${t('catBreakdown')}</div>
+                ${expEntries.map(([cat, val]) => {
+                  const pct = expense > 0 ? Math.round((val / expense) * 100) : 0;
+                  return `<div class="kv-row"><span>${fmtCat(cat)} (${fmtNum(pct)}%)</span><strong>${fmtMoney(val)}</strong></div>`;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="section-heading" style="margin-bottom:6px">${t('summaryTitle')}</div>
+              <div class="kv-row"><span>${t('income')}</span><strong class="text-pos">${fmtMoney(income)}</strong></div>
+              <div class="kv-row"><span>${t('expense')}</span><strong class="text-neg">${fmtMoney(expense)}</strong></div>
+              <div class="kv-row"><span>${t('netProfit')}</span><strong>${fmtMoney(net)}</strong></div>
+              <div class="kv-row"><span>${t('totalPabo')}</span><strong>${fmtMoney(pabo)}</strong></div>
+              <div class="kv-row"><span>${t('totalDibo')}</span><strong>${fmtMoney(dibo)}</strong></div>
+            </div>
+
+            <div class="grid-2">
+              <button class="btn btn-secondary btn-pill" id="csvBtn">${ICONS.csv} ${t('exportCsv')}</button>
+              <button class="btn btn-secondary btn-pill" id="pdfBtn">${ICONS.print} ${t('printPdf')}</button>
+            </div>
+            <button class="btn btn-primary btn-pill" id="tgReportBtn">${ICONS.send} ${t('backupReportTg')}</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('csvBtn').onclick = () => {
+        const rows = ['Voucher,Section,Type,Category/Party,Method,Amount,Note'];
+        state.transactions.forEach(x => rows.push(`${x.voucher||'VCH'},Cashbox,${x.type},"${x.category}",${x.pm||'cash'},${x.amount},"${x.note}"`));
+        state.customers.forEach(c => rows.push(`LEDGER,CustomerLedger,net_balance,"${c.name}",,${custBalance(c)},"${c.contact}"`));
+        const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'hisab_khata_statement.csv';
+        a.click();
+        showToast(state.isBangla ? 'CSV ডাউনলোড হয়েছে' : 'CSV downloaded');
+      };
+      document.getElementById('pdfBtn').onclick = () => window.print();
+      document.getElementById('tgReportBtn').onclick = async () => {
+        if (state.account.isDemo) {
+          addAlert(state.isBangla ? 'রিপোর্ট সংরক্ষিত (ডেমো)' : 'Report saved (demo)', 'hisab_khata_statement.csv');
+          saveState();
+          showToast(state.isBangla ? 'ডেমো লগে সংরক্ষিত হয়েছে' : 'Saved in demo activity');
+          return;
+        }
+        const csv = btoa('Income,Expense,Pabo,Dibo\n' + `${income},${expense},${pabo},${dibo}\n`);
+        await fetch(apiUrl('/api/telegram/send-report'), {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ session_id: state.account.sessionId, filename: 'hisab_khata_statement.csv', content_base64: csv })
+        });
+        showToast(state.isBangla ? 'টেলিগ্রামে সংরক্ষিত হয়েছে' : 'Saved to Telegram');
+      };
+    }
+
+    function renderAlerts(el) {
+      el.innerHTML = `
+        <div class="wide-grid view-anim">
+          <div class="card">
+            <div class="section-heading" style="margin-bottom:10px">${t('quickMsg')}</div>
+            <input class="input" id="qTarget" value="me" placeholder="${state.isBangla ? 'প্রাপক (+880..., @username, বা me)' : 'Recipient (+880..., @username, or me)'}" />
+            <input class="input" id="qMsg" placeholder="${state.isBangla ? 'মেসেজ বা রশিদ নোট লিখুন...' : 'Message...'}" />
+            <button class="btn btn-primary btn-pill" id="qSendBtn">${ICONS.send} ${state.isBangla ? 'পাঠান' : 'Send'}</button>
+          </div>
+          <div>
+            <div class="section-bar"><span class="section-heading">${state.isBangla ? 'সাম্প্রতিক অ্যাক্টিভিটি লগ' : 'Recent activity'}</span></div>
+            <div class="list-group">
+              ${state.alerts.map(a => `
+                <div class="list-row">
+                  <div class="row-left">
+                    <div class="icon-slot">${ICONS.bell}</div>
+                    <div>
+                      <div class="row-title">${a.title}</div>
+                      <div class="row-sub">${a.subtitle} · ${fmtDateTime(a.created_at)}</div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('qSendBtn').onclick = async () => {
+        const target = document.getElementById('qTarget').value.trim();
+        const message = document.getElementById('qMsg').value.trim();
+        if (!message) return;
+        if (!state.account.isDemo) {
+          await fetch(apiUrl('/api/telegram/send-reminder'), {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ session_id: state.account.sessionId, target, message })
+          });
+        }
+        addAlert(state.isBangla ? 'মেসেজ পাঠানো হয়েছে' : 'Message sent', `${target}: ${message}`);
+        saveState(); render();
+        showToast(state.isBangla ? 'পাঠানো হয়েছে' : 'Sent');
+      };
+    }
+
+    function renderSettings(el) {
+      el.innerHTML = `
+        <div class="wide-grid-equal view-anim">
+          <div>
+            <div class="card">
+              <div class="section-heading" style="margin-bottom:10px">${t('shopProfile')}</div>
+              <label class="label-sm" style="display:block;margin-bottom:4px">${state.isBangla ? 'প্রতিষ্ঠানের নাম' : 'Shop name'}</label>
+              <input class="input" id="sShopName" value="${accountDisplayName()}" />
+              <label class="label-sm" style="display:block;margin-bottom:4px">${state.isBangla ? 'ঠিকানা' : 'Address'}</label>
+              <input class="input" id="sShopAddr" value="${state.shopAddress || ''}" />
+              <label class="label-sm" style="display:block;margin-bottom:4px">${state.isBangla ? 'মোবাইল নম্বর' : 'Phone'}</label>
+              <input class="input" id="sShopPhone" value="${state.shopPhone || ''}" />
+              <label class="label-sm" style="display:block;margin-bottom:4px">${state.isBangla ? 'ব্যাকএন্ড সার্ভার URL' : 'Server URL'}</label>
+              <input class="input" id="sServerUrl" value="${getApiBase()}" placeholder="http://127.0.0.1:8000" />
+              <button class="btn btn-secondary btn-pill" id="saveProfileBtn">${state.isBangla ? 'তথ্য আপডেট করুন' : 'Update profile'}</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="section-heading" style="margin-bottom:10px">Telegram Cloud Vault</div>
+              <button class="btn btn-primary btn-pill" id="syncPushBtn" style="margin-bottom:8px">${ICONS.sync} ${t('syncNow')}</button>
+              <button class="btn btn-secondary btn-pill" id="syncPullBtn" style="margin-bottom:8px">${ICONS.download} ${t('restoreNow')}</button>
+              <button class="btn btn-secondary btn-pill" id="jsonExportBtn">${ICONS.upload} ${state.isBangla ? 'লোকাল JSON ব্যাকআপ ডাউনলোড' : 'Download JSON backup'}</button>
+              <div class="row-sub" style="margin-top:10px">${state.isBangla ? 'সর্বশেষ সিঙ্ক' : 'Last synced'}: ${state.lastSyncedAt || (state.isBangla ? 'এখনও হয়নি' : 'Never')}</div>
+            </div>
+
+            <div class="card">
+              <button class="btn btn-secondary btn-pill" id="toggleDarkBtn" style="margin-bottom:8px">${state.isDark ? ICONS.sun : ICONS.moon} ${t('darkMode')}: ${state.isDark ? (state.isBangla ? 'চালু' : 'On') : (state.isBangla ? 'বন্ধ' : 'Off')}</button>
+              <button class="btn btn-secondary btn-pill" id="toggleLangBtn">${t('language')}</button>
+            </div>
+
+            <button class="btn btn-danger-outline btn-pill" id="logoutBtn">${t('logout')}</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('saveProfileBtn').onclick = () => {
+        state.shopNameCustom = document.getElementById('sShopName').value.trim();
+        state.shopAddress = document.getElementById('sShopAddr').value.trim();
+        state.shopPhone = document.getElementById('sShopPhone').value.trim();
+        state.apiBaseUrl = document.getElementById('sServerUrl').value.trim();
+        saveState(); render();
+        showToast(state.isBangla ? 'প্রতিষ্ঠানের তথ্য সেভ হয়েছে' : 'Business profile saved');
+      };
+
+      document.getElementById('jsonExportBtn').onclick = () => {
+        const blob = new Blob([JSON.stringify({ transactions: state.transactions, customers: state.customers }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'hisab_khata_backup.json';
+        a.click();
+        showToast(state.isBangla ? 'JSON ব্যাকআপ ডাউনলোড হয়েছে' : 'JSON backup downloaded');
+      };
+
+      document.getElementById('syncPushBtn').onclick = syncToTelegram;
+      document.getElementById('syncPullBtn').onclick = async () => {
+        if (state.account.isDemo) return showToast(state.isBangla ? 'ডেমো ডাটা ব্রাউজারে সেভ থাকে' : 'Demo data is stored locally');
+        const res = await fetch(apiUrl(`/api/sync/pull?session_id=${encodeURIComponent(state.account.sessionId)}`));
+        const data = await res.json();
+        if (data.found && data.ledger_data) {
+          state.transactions = data.ledger_data.transactions || [];
+          state.customers = data.ledger_data.customers || [];
+          state.lastSyncedAt = data.synced_at;
+          saveState(); render();
+          showToast(state.isBangla ? 'রিস্টোর সম্পন্ন হয়েছে' : 'Restored from Telegram');
+        } else {
+          showToast(state.isBangla ? 'কোনো ব্যাকআপ পাওয়া যায়নি' : 'No backup found');
+        }
+      };
+      document.getElementById('toggleDarkBtn').onclick = () => { state.isDark = !state.isDark; saveState(); render(); };
+      document.getElementById('toggleLangBtn').onclick = () => { state.isBangla = !state.isBangla; saveState(); render(); };
+      document.getElementById('logoutBtn').onclick = () => { state.account = null; saveState(); render(); };
+    }
+
+    async function syncToTelegram() {
+      if (!state.account) return;
+      if (state.account.isDemo) {
+        state.lastSyncedAt = fmtDateTime(nowIso());
+        addAlert(state.isBangla ? 'ব্যাকআপ সম্পন্ন (ডেমো)' : 'Synced (demo)', accountDisplayName());
+        saveState(); render();
+        return showToast(state.isBangla ? 'সিঙ্ক সম্পন্ন' : 'Synced');
+      }
+      const res = await fetch(apiUrl('/api/sync/push'), {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          session_id: state.account.sessionId,
+          ledger_data: { transactions: state.transactions, customers: state.customers }
+        })
+      });
+      const data = await res.json();
+      state.lastSyncedAt = data.synced_at;
+      addAlert(state.isBangla ? 'টেলিগ্রামে ব্যাকআপ সম্পন্ন' : 'Synced to Telegram', data.vault_title);
+      saveState(); render();
+      showToast(state.isBangla ? 'টেলিগ্রামে সিঙ্ক সম্পন্ন' : 'Synced to Telegram');
+    }
+
+    function openModal(html, onSave, hideSaveHandler = false) {
+      const bd = document.getElementById('modalBackdrop');
+      const sheet = document.getElementById('modalSheet');
+      sheet.innerHTML = `<div class="sheet-handle"></div>` + html + `<button class="btn btn-secondary btn-pill" id="mCancel" style="margin-top:8px">${state.isBangla ? 'বন্ধ করুন' : 'Close'}</button>`;
+      bd.classList.add('open');
+      document.getElementById('mCancel').onclick = closeModal;
+      if (!hideSaveHandler && onSave && document.getElementById('mSave')) {
+        document.getElementById('mSave').onclick = onSave;
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    document.getElementById('mobileViewBtn').onclick = () => { state.wideMode = false; saveState(); render(); };
+    document.getElementById('wideViewBtn').onclick = () => { state.wideMode = true; saveState(); render(); };
+    document.getElementById('langBtn').onclick = () => { state.isBangla = !state.isBangla; saveState(); render(); };
+    document.getElementById('themeBtn').onclick = () => { state.isDark = !state.isDark; saveState(); render(); };
+    document.getElementById('syncTopBtn').onclick = syncToTelegram;
+
+    document.querySelectorAll('.nav-item, .rail-item').forEach(btn => {
+      btn.onclick = () => { state.tab = btn.dataset.tab; state.selectedCustomerId = null; render(); };
+    });
+
+    render();
+  </script>
+</body>
+</html>
