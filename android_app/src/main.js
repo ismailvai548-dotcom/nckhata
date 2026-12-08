@@ -287,12 +287,14 @@ const ui = {
   loginMode: 'phone',
   loginStep: 'phone',
   loginPhone: '',
+  loginOtpDraft: '',
   loginHint: '',
   loginBusy: false,
   googleBusy: false,
   loginError: '',
   googleError: '',
   pinUnlocked: false,
+  pinVerifying: false,
   pinDraft: '',
   pinFailCount: 0,
   pinLockedUntil: 0,
@@ -593,6 +595,7 @@ function clearLoginUiState() {
   ui.loginMode = 'phone';
   ui.loginStep = 'phone';
   ui.loginPhone = '';
+  ui.loginOtpDraft = '';
   ui.loginHint = '';
   ui.loginBusy = false;
   ui.googleBusy = false;
@@ -839,8 +842,11 @@ function renderPinLockOverlay() {
   const bn = isBn();
   const curLen = ui.pinDraft.length;
   const now = Date.now();
-  const waitSec = ui.pinLockedUntil > now ? Math.ceil((ui.pinLockedUntil - now) / 1000) : 0;
+  const effectiveLockedUntil = Math.max(Number(settings?.pinLockedUntil) || 0, ui.pinLockedUntil || 0);
+  const effectiveFailCount = Math.max(Number(settings?.pinFailCount) || 0, ui.pinFailCount || 0);
+  const waitSec = effectiveLockedUntil > now ? Math.ceil((effectiveLockedUntil - now) / 1000) : 0;
   const lockedOut = waitSec > 0;
+  const padDisabled = lockedOut || ui.pinVerifying;
   const errLine = lockedOut
     ? (bn ? `অনেকবার ভুল পিন! ${fmtNum(waitSec)} সেকেন্ড অপেক্ষা করুন` : `Too many attempts. Wait ${waitSec}s`)
     : (ui.pinErrorMsg || '');
@@ -854,10 +860,10 @@ function renderPinLockOverlay() {
     </div>
     <div class="pin-err-msg" id="pinErrMsg">${esc(errLine)}</div>
     <div class="pin-pad">
-      ${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => `<button type="button" class="pin-key" data-pkey="${d}" ${lockedOut ? 'disabled' : ''}>${bn ? BN_DIGITS[Number(d)] : d}</button>`).join('')}
-      <button type="button" class="pin-key muted" id="pinClearBtn" ${lockedOut ? 'disabled' : ''}>${bn ? 'মুছুন' : 'Clear'}</button>
-      <button type="button" class="pin-key" data-pkey="0" ${lockedOut ? 'disabled' : ''}>${bn ? BN_DIGITS[0] : '0'}</button>
-      <button type="button" class="pin-key muted" id="pinBackBtn" ${lockedOut ? 'disabled' : ''}>${ICONS.backspace}</button>
+      ${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => `<button type="button" class="pin-key" data-pkey="${d}" ${padDisabled ? 'disabled' : ''}>${bn ? BN_DIGITS[Number(d)] : d}</button>`).join('')}
+      <button type="button" class="pin-key muted" id="pinClearBtn" ${padDisabled ? 'disabled' : ''}>${bn ? 'মুছুন' : 'Clear'}</button>
+      <button type="button" class="pin-key" data-pkey="0" ${padDisabled ? 'disabled' : ''}>${bn ? BN_DIGITS[0] : '0'}</button>
+      <button type="button" class="pin-key muted" id="pinBackBtn" ${padDisabled ? 'disabled' : ''}>${ICONS.backspace}</button>
     </div>
     <button type="button" class="pin-forgot-btn" id="pinForgotBtn">${bn ? 'পিন ভুলে গেছেন? লগআউট করে রিসেট করুন' : 'Forgot PIN? Sign out to reset'}</button>
   `;
@@ -866,39 +872,58 @@ function renderPinLockOverlay() {
     if (pinLockoutTimer) clearTimeout(pinLockoutTimer);
     pinLockoutTimer = setTimeout(() => {
       pinLockoutTimer = null;
-      if (Date.now() >= ui.pinLockedUntil) ui.pinErrorMsg = '';
+      if (Date.now() >= effectiveLockedUntil) {
+        ui.pinLockedUntil = 0;
+        ui.pinErrorMsg = '';
+        if (settings?.pinLockedUntil) {
+          updateSettings({ pinLockedUntil: 0 }, { silentUi: true });
+        }
+      }
       renderPinLockOverlay();
     }, 1000);
   }
 
   overlay.querySelectorAll('[data-pkey]').forEach((btn) => {
     btn.onclick = async () => {
-      if (Date.now() < ui.pinLockedUntil || ui.pinDraft.length >= 4) return;
+      if (ui.pinVerifying || Date.now() < effectiveLockedUntil || ui.pinDraft.length >= 4) return;
       ui.pinErrorMsg = '';
       ui.pinDraft += btn.dataset.pkey;
       if (ui.pinDraft.length === 4) {
         const entered = ui.pinDraft;
+        ui.pinVerifying = true;
         renderPinLockOverlay();
-        const ok = await verifyAppPin(entered);
-        if (ok) {
-          ui.pinUnlocked = true;
-          ui.pinDraft = '';
-          ui.pinFailCount = 0;
-          ui.pinLockedUntil = 0;
-          ui.pinErrorMsg = '';
-          render();
-        } else {
-          ui.pinDraft = '';
-          ui.pinFailCount += 1;
-          if (ui.pinFailCount >= 5) {
-            ui.pinLockedUntil = Date.now() + 30000;
+        try {
+          const ok = await verifyAppPin(entered);
+          if (ok) {
+            ui.pinUnlocked = true;
+            ui.pinDraft = '';
             ui.pinFailCount = 0;
-            ui.pinErrorMsg = bn ? '৫ বার ভুল পিন! ৩০ সেকেন্ডের জন্য লক হয়েছে' : '5 wrong attempts. Locked for 30s';
+            ui.pinLockedUntil = 0;
+            ui.pinErrorMsg = '';
+            if (settings?.pinFailCount || settings?.pinLockedUntil) {
+              await updateSettings({ pinFailCount: 0, pinLockedUntil: 0 }, { silentUi: true });
+            }
+            render();
           } else {
-            ui.pinErrorMsg = bn ? 'ভুল পিন! আবার চেষ্টা করুন' : 'Incorrect PIN. Try again';
+            ui.pinDraft = '';
+            let nextFail = effectiveFailCount + 1;
+            let nextLocked = 0;
+            if (nextFail >= 5) {
+              nextLocked = Date.now() + 30000;
+              nextFail = 0;
+              ui.pinErrorMsg = bn ? '৫ বার ভুল পিন! ৩০ সেকেন্ডের জন্য লক হয়েছে' : '5 wrong attempts. Locked for 30s';
+            } else {
+              ui.pinErrorMsg = bn ? 'ভুল পিন! আবার চেষ্টা করুন' : 'Incorrect PIN. Try again';
+            }
+            ui.pinFailCount = nextFail;
+            ui.pinLockedUntil = nextLocked;
+            await updateSettings({ pinFailCount: nextFail, pinLockedUntil: nextLocked }, { silentUi: true });
+            ui.pinVerifying = false;
+            showToast(ui.pinErrorMsg);
+            renderPinLockOverlay();
           }
-          showToast(ui.pinErrorMsg);
-          renderPinLockOverlay();
+        } finally {
+          ui.pinVerifying = false;
         }
       } else {
         renderPinLockOverlay();
@@ -907,11 +932,13 @@ function renderPinLockOverlay() {
   });
 
   document.getElementById('pinClearBtn').onclick = () => {
+    if (ui.pinVerifying || Date.now() < effectiveLockedUntil) return;
     ui.pinDraft = '';
     ui.pinErrorMsg = '';
     renderPinLockOverlay();
   };
   document.getElementById('pinBackBtn').onclick = () => {
+    if (ui.pinVerifying || Date.now() < effectiveLockedUntil) return;
     ui.pinDraft = ui.pinDraft.slice(0, -1);
     ui.pinErrorMsg = '';
     renderPinLockOverlay();
@@ -954,7 +981,7 @@ function render() {
   if (!vault || !settings) return;
 
   const activeEl = document.activeElement;
-  const activeId = activeEl && ['searchInput', 'custSearchInput', 'qTarget', 'qMsg'].includes(activeEl.id) ? activeEl.id : '';
+  const activeId = activeEl && ['searchInput', 'custSearchInput', 'qTarget', 'qMsg', 'phoneInput', 'otpInput'].includes(activeEl.id) ? activeEl.id : '';
   const selStart = activeEl && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
   const selEnd = activeEl && typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : null;
 
@@ -1144,7 +1171,7 @@ function renderLogin() {
 
           ${ui.loginStep === 'otp' ? `
             <label class="label-sm" style="display:block;margin-bottom:6px">${t('otpLbl')}</label>
-            <input class="input" id="otpInput" placeholder="12345" ${anyBusy ? 'disabled' : ''} />
+            <input class="input" id="otpInput" placeholder="12345" value="${esc(ui.loginOtpDraft)}" ${anyBusy ? 'disabled' : ''} />
           ` : ''}
 
           ${ui.loginStep === '2fa' ? `
@@ -1243,10 +1270,20 @@ function renderLogin() {
   if (resetBtn) {
     resetBtn.onclick = () => {
       ui.loginStep = 'phone';
+      ui.loginOtpDraft = '';
       ui.loginError = '';
       ui.loginHint = '';
       render();
     };
+  }
+
+  const phoneInp = document.getElementById('phoneInput');
+  if (phoneInp) {
+    phoneInp.oninput = (e) => { ui.loginPhone = e.target.value; };
+  }
+  const otpInp = document.getElementById('otpInput');
+  if (otpInp) {
+    otpInp.oninput = (e) => { ui.loginOtpDraft = e.target.value; };
   }
 
   const resendBtn = document.getElementById('resendCodeBtn');
@@ -1752,11 +1789,13 @@ function openVoucherModal(tx) {
     vDelBtn.disabled = true;
     try {
       await mutateVault((v) => {
+        const now = Date.now();
         const target = v.transactions.find((x) => x.id === tx.id);
         if (target) {
           target.deleted = true;
-          target.updatedAt = Date.now();
+          target.updatedAt = now;
         }
+        syncLinkedBakiEntryFromTxDelete(v, tx.id, now);
       });
       closeModal();
       showToast(bn ? 'ভাউচার মুছে ফেলা হয়েছে' : 'Voucher deleted');
@@ -1764,6 +1803,40 @@ function openVoucherModal(tx) {
       if (document.getElementById('vDelBtn')) document.getElementById('vDelBtn').disabled = false;
     }
   };
+}
+
+function syncLinkedBakiEntryFromTxEdit(v, txId, { amount, pm, createdAtIso, now }) {
+  if (!txId || !Array.isArray(v.customers)) return;
+  for (const cust of v.customers) {
+    if (!cust || !Array.isArray(cust.entries)) continue;
+    let touched = false;
+    for (const e of cust.entries) {
+      if (e && !e.deleted && e.linkedTxId === txId) {
+        e.amount = amount;
+        e.pm = pm;
+        e.created_at = createdAtIso;
+        e.updatedAt = now;
+        touched = true;
+      }
+    }
+    if (touched) cust.updatedAt = now;
+  }
+}
+
+function syncLinkedBakiEntryFromTxDelete(v, txId, now) {
+  if (!txId || !Array.isArray(v.customers)) return;
+  for (const cust of v.customers) {
+    if (!cust || !Array.isArray(cust.entries)) continue;
+    let touched = false;
+    for (const e of cust.entries) {
+      if (e && !e.deleted && e.linkedTxId === txId) {
+        e.deleted = true;
+        e.updatedAt = now;
+        touched = true;
+      }
+    }
+    if (touched) cust.updatedAt = now;
+  }
 }
 
 function openCashModal(type, existingTx = null) {
@@ -1810,6 +1883,7 @@ function openCashModal(type, existingTx = null) {
       const createdAtIso = combineDateWithTime(chosenDateStr, existingTx?.created_at);
 
       await mutateVault((v) => {
+        const now = Date.now();
         if (existingTx) {
           const target = v.transactions.find((x) => x.id === existingTx.id);
           if (target) {
@@ -1818,8 +1892,9 @@ function openCashModal(type, existingTx = null) {
             target.category = cat;
             target.note = note;
             target.created_at = createdAtIso;
-            target.updatedAt = Date.now();
+            target.updatedAt = now;
           }
+          syncLinkedBakiEntryFromTxEdit(v, existingTx.id, { amount: amt, pm: chosenPm, createdAtIso, now });
         } else {
           v.transactions.unshift({
             id: uid(),
@@ -1829,7 +1904,7 @@ function openCashModal(type, existingTx = null) {
             category: cat,
             note,
             created_at: createdAtIso,
-            updatedAt: Date.now(),
+            updatedAt: now,
             deleted: false
           });
         }
@@ -1847,8 +1922,10 @@ function openCashModal(type, existingTx = null) {
         delBtn.disabled = true;
         try {
           await mutateVault((v) => {
+            const now = Date.now();
             const target = v.transactions.find((x) => x.id === existingTx.id);
-            if (target) { target.deleted = true; target.updatedAt = Date.now(); }
+            if (target) { target.deleted = true; target.updatedAt = now; }
+            syncLinkedBakiEntryFromTxDelete(v, existingTx.id, now);
           });
           closeModal();
           showToast(bn ? 'মুছে ফেলা হয়েছে' : 'Deleted');
@@ -1893,6 +1970,7 @@ function openCashModal(type, existingTx = null) {
       const createdAtIso = combineDateWithTime(chosenDateStr, existingTx?.created_at);
 
       await mutateVault((v) => {
+        const now = Date.now();
         if (existingTx) {
           const target = v.transactions.find((x) => x.id === existingTx.id);
           if (target) {
@@ -1901,8 +1979,9 @@ function openCashModal(type, existingTx = null) {
             target.category = cat;
             target.note = note;
             target.created_at = createdAtIso;
-            target.updatedAt = Date.now();
+            target.updatedAt = now;
           }
+          syncLinkedBakiEntryFromTxEdit(v, existingTx.id, { amount: amt, pm: chosenPm, createdAtIso, now });
         } else {
           const num = nextVoucherNumber(v.transactions);
           v.transactions.unshift({
@@ -1914,7 +1993,7 @@ function openCashModal(type, existingTx = null) {
             category: cat,
             note,
             created_at: createdAtIso,
-            updatedAt: Date.now(),
+            updatedAt: now,
             deleted: false
           });
         }
@@ -2258,8 +2337,13 @@ function renderCustomerDetail(el, c) {
       </div>
 
       <div class="grid-2">
-        <button class="btn btn-secondary btn-pill" id="bakiBtn">${ICONS.plus} ${personal ? t('bakiGivenPersonal') : t('bakiGiven')}</button>
-        <button class="btn btn-primary btn-pill" id="jomaBtn">${ICONS.minus} ${personal ? t('jomaReceivedPersonal') : t('jomaReceived')}</button>
+        ${(!personal && c.role === 'supplier') ? `
+          <button class="btn btn-secondary btn-pill" id="jomaBtn">${ICONS.plus} ${bn ? 'বাকিতে মাল ক্রয়' : 'Credit purchase'}</button>
+          <button class="btn btn-primary btn-pill" id="bakiBtn">${ICONS.minus} ${bn ? 'মহাজনকে পরিশোধ' : 'Pay supplier'}</button>
+        ` : `
+          <button class="btn btn-secondary btn-pill" id="bakiBtn">${ICONS.plus} ${personal ? t('bakiGivenPersonal') : t('bakiGiven')}</button>
+          <button class="btn btn-primary btn-pill" id="jomaBtn">${ICONS.minus} ${personal ? t('jomaReceivedPersonal') : t('jomaReceived')}</button>
+        `}
       </div>
 
       <div class="section-bar">
@@ -2275,21 +2359,28 @@ function renderCustomerDetail(el, c) {
         </div>
       ` : `
         <div class="list-group">
-          ${withRunning.map((e) => `
+          ${withRunning.map((e) => {
+            const isSup = !personal && c.role === 'supplier';
+            const increasesDebt = isSup ? e.type === 'paymentReceived' : e.type === 'bakiGiven';
+            const rowTitle = e.type === 'bakiGiven'
+              ? (isSup ? (bn ? 'মহাজন পরিশোধ' : 'Paid supplier') : (personal ? (bn ? 'দিয়েছি (পাবো)' : 'Gave') : (bn ? 'বাকি প্রদান' : 'Credit given')))
+              : (isSup ? (bn ? 'বাকিতে ক্রয় (দিবো)' : 'Credit purchase') : (personal ? (bn ? 'পেয়েছি / নিয়েছি' : 'Received') : (bn ? 'জমা গ্রহণ' : 'Payment received')));
+            return `
             <div class="list-row no-icon clickable" data-entry="${esc(e.id)}">
               <div style="min-width:0;flex:1">
                 <div class="row-title-wrap">
-                  <span class="row-title">${e.type === 'bakiGiven' ? (personal ? (bn ? 'দিয়েছি (পাবো)' : 'Gave') : (bn ? 'বাকি প্রদান' : 'Credit given')) : (personal ? (bn ? 'পেয়েছি / নিয়েছি' : 'Received') : (bn ? 'জমা গ্রহণ' : 'Payment received'))}</span>
+                  <span class="row-title">${rowTitle}</span>
                   <span class="neutral-pill">${esc(fmtPmLabel(e.pm))}</span>
                 </div>
                 <div class="row-sub">${e.note ? `<span class="bn-ledger">${esc(e.note)}</span> · ` : ''}${fmtDateTime(e.created_at)}</div>
               </div>
               <div class="row-right">
-                <div class="row-amount ${e.type === 'bakiGiven' ? 'text-neg' : 'text-pos'}">${e.type === 'bakiGiven' ? '+' : '-'}${fmtMoneyDisplay(e.amount)}</div>
+                <div class="row-amount ${increasesDebt ? 'text-neg' : 'text-pos'}">${increasesDebt ? '+' : '-'}${fmtMoneyDisplay(e.amount)}</div>
                 <div class="row-sub">${bn ? 'জের' : 'Bal'}: ${fmtMoneyDisplay(Math.abs(e.runningAfter))}</div>
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       `}
     </div>
@@ -2319,14 +2410,20 @@ function renderCustomerDetail(el, c) {
   shareImgBtn.onclick = async () => {
     shareImgBtn.disabled = true;
     try {
-      const imgEntries = withRunning.map((e) => ({
-        title: e.type === 'bakiGiven' ? (personal ? (bn ? 'দিয়েছি' : 'Gave') : (bn ? 'বাকি প্রদান' : 'Credit')) : (personal ? (bn ? 'পেয়েছি' : 'Received') : (bn ? 'জমা গ্রহণ' : 'Payment')),
-        sub: `${fmtPmLabel(e.pm)} · ${fmtDateTime(e.created_at)}`,
-        note: e.note || '',
-        amountStr: `${e.type === 'bakiGiven' ? '+' : '-'}${fmtMoney(e.amount)}`,
-        balStr: `${bn ? 'জের' : 'Bal'}: ${fmtMoney(Math.abs(e.runningAfter))}`,
-        isGiven: e.type === 'bakiGiven'
-      }));
+      const isSup = !personal && c.role === 'supplier';
+      const imgEntries = withRunning.map((e) => {
+        const increasesDebt = isSup ? e.type === 'paymentReceived' : e.type === 'bakiGiven';
+        return {
+          title: e.type === 'bakiGiven'
+            ? (isSup ? (bn ? 'মহাজন পরিশোধ' : 'Paid supplier') : (personal ? (bn ? 'দিয়েছি' : 'Gave') : (bn ? 'বাকি প্রদান' : 'Credit')))
+            : (isSup ? (bn ? 'বাকিতে ক্রয়' : 'Credit purchase') : (personal ? (bn ? 'পেয়েছি' : 'Received') : (bn ? 'জমা গ্রহণ' : 'Payment'))),
+          sub: `${fmtPmLabel(e.pm)} · ${fmtDateTime(e.created_at)}`,
+          note: e.note || '',
+          amountStr: `${increasesDebt ? '+' : '-'}${fmtMoney(e.amount)}`,
+          balStr: `${bn ? 'জের' : 'Bal'}: ${fmtMoney(Math.abs(e.runningAfter))}`,
+          isGiven: increasesDebt
+        };
+      });
       const dataUrl = renderCustomerStatementPngDataUrl({
         shopName: shopDisplayName(),
         customerName: c.name,
@@ -2384,13 +2481,19 @@ function openBakiModal(customer, type, existingEntry = null) {
   let chosenPm = existingEntry?.pm || 'cash';
   const bn = isBn();
   const personal = isPersonalMode();
+  const isSupplier = !personal && customer.role === 'supplier';
   const dateVal = toLocalDateInputValue(existingEntry?.created_at);
-  const defaultSyncCash = !existingEntry && type === 'paymentReceived' && !personal;
+  const allowSyncCash = !existingEntry && !(isSupplier && type === 'paymentReceived');
+  const defaultSyncCash = allowSyncCash && (isSupplier ? type === 'bakiGiven' : (type === 'paymentReceived' && !personal));
   const title = existingEntry
     ? (bn ? 'লেনদেন সম্পাদনা' : 'Edit entry')
-    : (type === 'bakiGiven'
-      ? (personal ? t('bakiGivenPersonal') : t('bakiGiven'))
-      : (personal ? t('jomaReceivedPersonal') : t('jomaReceived')));
+    : (isSupplier
+      ? (type === 'bakiGiven'
+        ? (bn ? 'মহাজনকে পরিশোধ' : 'Pay supplier')
+        : (bn ? 'বাকিতে মাল ক্রয়' : 'Credit purchase'))
+      : (type === 'bakiGiven'
+        ? (personal ? t('bakiGivenPersonal') : t('bakiGiven'))
+        : (personal ? t('jomaReceivedPersonal') : t('jomaReceived'))));
 
   openModal(`
     <h3 style="margin:0 0 12px;font-size:17px;font-weight:600">${title}</h3>
@@ -2401,12 +2504,14 @@ function openBakiModal(customer, type, existingEntry = null) {
     </div>
     <input class="input" id="bDate" type="date" value="${esc(dateVal)}" />
     <input class="input" id="bNote" value="${esc(existingEntry ? (existingEntry.note || '') : '')}" placeholder="${bn ? 'নোট লিখুন (ঐচ্ছিক)' : 'Optional note'}" />
-    ${!existingEntry ? `
+    ${allowSyncCash ? `
       <label class="check-row" for="bSyncCash">
         <input type="checkbox" id="bSyncCash" ${defaultSyncCash ? 'checked' : ''} />
         <span>${type === 'paymentReceived'
           ? (bn ? 'ক্যাশবক্সেও "আয় / জমা" হিসেবে যোগ করুন' : 'Also add as Income in Cashbox')
-          : (bn ? 'ক্যাশবক্স থেকেও "খরচ / প্রদান" হিসেবে বাদ দিন' : 'Also record as Expense in Cashbox')}</span>
+          : (isSupplier
+            ? (bn ? 'ক্যাশবক্স থেকেও "খরচ / মহাজন পরিশোধ" হিসেবে বাদ দিন' : 'Also record as Supplier Expense in Cashbox')
+            : (bn ? 'ক্যাশবক্স থেকেও "খরচ / প্রদান" হিসেবে বাদ দিন' : 'Also record as Expense in Cashbox'))}</span>
       </label>
     ` : ''}
     <button class="btn btn-primary btn-pill" id="mSave">${bn ? 'সেভ করুন' : 'Save'}</button>
@@ -2467,7 +2572,7 @@ function openBakiModal(customer, type, existingEntry = null) {
               type: txType,
               amount: amt,
               pm: chosenPm,
-              category: type === 'paymentReceived' ? (personal ? 'General Income' : 'Baki Collection') : 'General Expense',
+              category: type === 'paymentReceived' ? (personal ? 'General Income' : 'Baki Collection') : (isSupplier ? 'Stock Purchase' : 'General Expense'),
               note: note ? `${customer.name} — ${note}` : customer.name,
               created_at: entryIso,
               updatedAt: now,
@@ -2784,9 +2889,19 @@ function openEditProfileModal() {
   const bn = isBn();
   const personal = isPersonalMode();
   const tgUser = settings.telegramUser;
+  const googleUser = settings.googleUser;
+  const hasGoogle = Boolean(googleUser || settings.authProvider === 'google' || settings.authProvider === 'both');
+  const hasTg = Boolean(tgUser || settings.authProvider === 'telegram' || settings.authProvider === 'both');
   let draftAvatarRemoved = Boolean(vault.profile?.avatarRemoved);
-  let draftAvatar = draftAvatarRemoved ? '' : (vault.profile?.avatar || tgUser?.avatar || '');
+  let draftAvatar = draftAvatarRemoved ? '' : (vault.profile?.avatar || tgUser?.avatar || googleUser?.avatar || '');
   const curName = vault.profile?.shopName || '';
+  const syncCaption = (hasGoogle && hasTg)
+    ? (bn ? 'সেভ করলে প্রোফাইল ও ছবি Google Drive এবং Telegram উভয় ভল্টে সংরক্ষিত হবে।' : 'Profile & photo sync to both Google Drive and Telegram.')
+    : (hasGoogle
+      ? (bn ? 'সেভ করলে প্রোফাইল ও ছবি আপনার Google Drive ভল্টে সংরক্ষিত হবে।' : 'Profile & photo sync to your Google Drive vault.')
+      : (hasTg
+        ? (bn ? 'সেভ করলে প্রোফাইল ছবি টেলিগ্রাম ভল্টে সংরক্ষিত হবে।' : 'Profile & photo sync to your Telegram Cloud Vault.')
+        : (bn ? 'লোকালে সেভ হবে; Google বা Telegram যুক্ত করলে ক্লাউডে সিঙ্ক হবে।' : 'Saved locally; connect Google or Telegram to sync.')));
 
   const renderPreview = () => {
     const box = document.getElementById('mAvatarPreview');
@@ -2794,7 +2909,7 @@ function openEditProfileModal() {
     const label = (document.getElementById('mShopName')?.value.trim() || getProfileDisplayName() || 'N');
     const initial = (label.replace(/^@/, '')[0] || 'N').toUpperCase();
     box.innerHTML = draftAvatar
-      ? `<img src="${esc(draftAvatar)}" alt="${esc(label)}" />`
+      ? `<img src="${esc(draftAvatar)}" alt="${esc(label)}" referrerpolicy="no-referrer" />`
       : `<span>${esc(initial)}</span>`;
   };
 
@@ -2805,6 +2920,7 @@ function openEditProfileModal() {
       <div style="display:flex;flex-wrap:wrap;gap:6px;flex:1">
         <input type="file" id="mAvatarFile" accept="image/*" style="display:none" />
         <button type="button" class="mini-action-btn primary" id="mPickPhotoBtn">${ICONS.camera} ${bn ? 'ছবি আপলোড' : 'Upload photo'}</button>
+        ${googleUser?.avatar ? `<button type="button" class="mini-action-btn" id="mUseGooglePhotoBtn">${bn ? 'Google ছবি' : 'Use Google'}</button>` : ''}
         ${tgUser?.avatar ? `<button type="button" class="mini-action-btn" id="mUseTgPhotoBtn">${bn ? 'টেলিগ্রাম ছবি' : 'Use Telegram'}</button>` : ''}
         <button type="button" class="mini-action-btn" id="mClearPhotoBtn">${bn ? 'সরান' : 'Remove'}</button>
       </div>
@@ -2818,7 +2934,7 @@ function openEditProfileModal() {
       <input class="input" id="mShopPhone" value="${esc(vault.profile?.shopPhone || '')}" placeholder="01XXXXXXXXX" />
     ` : ''}
     <div class="row-sub" style="margin:-2px 0 12px">
-      ${tgUser ? (bn ? 'সেভ করলে প্রোফাইল ছবি টেলিগ্রাম ভল্টে সংরক্ষিত হবে।' : 'Profile & photo sync to your Telegram Cloud Vault.') : (bn ? 'লোকালে সেভ হবে; টেলিগ্রাম যুক্ত করলে ক্লাউডে সিঙ্ক হবে।' : 'Saved locally; connect Telegram to sync.')}
+      ${syncCaption}
     </div>
     <button class="btn btn-primary btn-pill" id="mSave">${bn ? 'সংরক্ষণ করুন' : 'Save changes'}</button>
   `, async () => {
@@ -2857,6 +2973,14 @@ function openEditProfileModal() {
       e.target.value = '';
     }
   };
+  const gPhotoBtn = document.getElementById('mUseGooglePhotoBtn');
+  if (gPhotoBtn) {
+    gPhotoBtn.onclick = () => {
+      draftAvatar = googleUser?.avatar || '';
+      draftAvatarRemoved = false;
+      renderPreview();
+    };
+  }
   const tgBtn = document.getElementById('mUseTgPhotoBtn');
   if (tgBtn) {
     tgBtn.onclick = () => {
@@ -3126,7 +3250,7 @@ function renderSettings(el) {
           <div class="row-left">
             <div class="icon-slot">${ICONS.info}</div>
             <div>
-              <div class="row-title">NC Khata v1.1.0</div>
+              <div class="row-title">NC Khata v1.1.1</div>
               <div class="row-sub" style="white-space:normal">${bn ? 'আপনার সব হিসাব কেবল ফোনের IndexedDB ও নিজের Google Drive বা টেলিগ্রাম প্রাইভেট ভল্টে সুরক্ষিত থাকে।' : 'Your data stays strictly on your device & your private Google Drive or Telegram vault.'}</div>
             </div>
           </div>
@@ -3240,10 +3364,28 @@ function renderSettings(el) {
   }
 
   const unlinkBtn = document.getElementById('unlinkTgBtn');
-  if (unlinkBtn) unlinkBtn.onclick = () => unlinkTelegramToLocal();
+  if (unlinkBtn) {
+    unlinkBtn.onclick = async () => {
+      unlinkBtn.disabled = true;
+      try {
+        await unlinkTelegramToLocal();
+      } finally {
+        if (unlinkBtn.isConnected) unlinkBtn.disabled = false;
+      }
+    };
+  }
 
   const unlinkGoogleBtn = document.getElementById('unlinkGoogleBtn');
-  if (unlinkGoogleBtn) unlinkGoogleBtn.onclick = () => unlinkGoogleToLocal();
+  if (unlinkGoogleBtn) {
+    unlinkGoogleBtn.onclick = async () => {
+      unlinkGoogleBtn.disabled = true;
+      try {
+        await unlinkGoogleToLocal();
+      } finally {
+        if (unlinkGoogleBtn.isConnected) unlinkGoogleBtn.disabled = false;
+      }
+    };
+  }
 
   const linkGoogleBtn = document.getElementById('linkGoogleNowBtn');
   if (linkGoogleBtn) {
@@ -3706,6 +3848,29 @@ window.__ncKhataHandleBack = () => {
   }
   const { settings } = getStoreState();
   const loggedIntoMode = Boolean(settings?.authProvider && settings?.accountMode && !settings?.needsModeSelection);
+  if (!settings?.authProvider) {
+    if (ui.loginMode === 'qr') {
+      cancelTelegramQrLogin();
+      ui.loginMode = 'phone';
+      ui.loginError = '';
+      render();
+      return 'handled';
+    }
+    if (ui.loginStep !== 'phone') {
+      ui.loginStep = 'phone';
+      ui.loginOtpDraft = '';
+      ui.loginError = '';
+      ui.loginHint = '';
+      render();
+      return 'handled';
+    }
+    if (settings?.linkingFromLocal) {
+      cancelTelegramQrLogin();
+      clearLoginUiState();
+      cancelLinkingTelegramFromLocal();
+      return 'handled';
+    }
+  }
   if (ui.tab === 'baki' && ui.selectedCustomerId) {
     ui.selectedCustomerId = null;
     render();

@@ -592,6 +592,8 @@ export async function loadAppSettings() {
     hideBalances: false,
     appPinEnabled: false,
     appPinHash: '',
+    pinFailCount: 0,
+    pinLockedUntil: 0,
     authProvider: null, // 'telegram' | 'google' | 'both' | 'local' | null
     accountMode: null, // 'personal' | 'business' | null (locked once chosen)
     needsModeSelection: false,

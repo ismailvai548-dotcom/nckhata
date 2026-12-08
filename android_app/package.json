@@ -1,9 +1,9 @@
 {
   "name": "nc-khata-app",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
-  "description": "NC Khata (এনসি খাতা) — Offline-first Dokan Ledger with Direct Telegram MTProto Vault",
+  "description": "NC Khata — Offline-first Personal & Shop Ledger with Dual-Cloud Google Drive & Telegram Vault",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

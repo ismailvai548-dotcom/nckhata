@@ -12,10 +12,10 @@ function pwaPrecachePlugin() {
       if (!fs.existsSync(swPath) || !fs.existsSync(assetsDir)) return;
 
       const assetFiles = fs.readdirSync(assetsDir)
-        .filter((f) => /\.(js|css|wasm|woff2|svg|png)$/i.test(f))
+        .filter((f) => /\.(js|css|wasm|woff2|svg|png)$/i.test(f) && !/-(cyrillic|greek|vietnamese)-/i.test(f))
         .map((f) => `/assets/${f}`);
       const precache = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', ...assetFiles];
-      const versionTag = `nc-khata-v1.1.0-${Date.now().toString(36)}`;
+      const versionTag = `nc-khata-v1.1.1-${Date.now().toString(36)}`;
 
       let swCode = fs.readFileSync(swPath, 'utf8');
       swCode = swCode.replace(/const CACHE_NAME = [^;]+;/, `const CACHE_NAME = '${versionTag}';`);

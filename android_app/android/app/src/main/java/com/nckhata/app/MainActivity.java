@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Looper;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.util.Base64;
@@ -31,6 +32,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.Identity;
 import com.google.android.gms.common.api.Scope;
+import com.google.android.gms.tasks.Task;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -47,6 +49,7 @@ public class MainActivity extends BridgeActivity {
     private String pendingGoogleCallbackId = null;
     private boolean pendingGoogleInteractive = false;
     private String pendingGoogleEmail = "";
+    private volatile Task<Void> pendingClearTokenTask = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +84,10 @@ public class MainActivity extends BridgeActivity {
                         AuthorizationResult authResult = Identity.getAuthorizationClient(MainActivity.this)
                             .getAuthorizationResultFromIntent(result.getData());
                         if (isMissingDriveScope(authResult)) {
+                            String partialToken = authResult != null ? authResult.getAccessToken() : null;
+                            if (partialToken != null && !partialToken.isEmpty()) {
+                                clearTokenInternal(partialToken);
+                            }
                             dispatchGoogleAuthResult(cbId, "", "", "MISSING_DRIVE_SCOPE");
                             return;
                         }
@@ -209,10 +216,27 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    private void clearTokenInternal(String token) {
+        if (token == null || token.trim().isEmpty()) return;
+        final String clean = token.trim();
+        Runnable clearOp = () -> {
+            try {
+                pendingClearTokenTask = Identity.getAuthorizationClient(getApplicationContext())
+                    .clearToken(ClearTokenRequest.builder().setToken(clean).build());
+            } catch (Exception ignored) {
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            clearOp.run();
+        } else {
+            runOnUiThread(clearOp);
+        }
+    }
+
     private static boolean isMissingDriveScope(AuthorizationResult authResult) {
-        if (authResult == null) return false;
+        if (authResult == null) return true;
         List<String> granted = authResult.getGrantedScopes();
-        if (granted == null || granted.isEmpty()) return false;
+        if (granted == null || granted.isEmpty()) return true;
         for (String scope : granted) {
             if (scope != null && scope.contains("drive.appdata")) {
                 return false;
@@ -222,6 +246,19 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void startGoogleAuthorization(String callbackId, String accountEmail, boolean interactive) {
+        if (callbackId == null || callbackId.isEmpty()) return;
+        Task<Void> clearTask = pendingClearTokenTask;
+        if (clearTask != null && !clearTask.isComplete()) {
+            clearTask.addOnCompleteListener(task -> runOnUiThread(() -> {
+                if (!callbackId.equals(pendingGoogleCallbackId)) return;
+                executeGoogleAuthorization(callbackId, accountEmail, interactive);
+            }));
+            return;
+        }
+        executeGoogleAuthorization(callbackId, accountEmail, interactive);
+    }
+
+    private void executeGoogleAuthorization(String callbackId, String accountEmail, boolean interactive) {
         if (callbackId == null || callbackId.isEmpty()) return;
         List<Scope> scopes = Arrays.asList(
             new Scope("openid"),
@@ -256,6 +293,10 @@ public class MainActivity extends BridgeActivity {
                     }
                 } else {
                     if (isMissingDriveScope(authResult)) {
+                        String partialToken = authResult.getAccessToken();
+                        if (partialToken != null && !partialToken.isEmpty()) {
+                            clearTokenInternal(partialToken);
+                        }
                         dispatchGoogleAuthResult(callbackId, "", "", "MISSING_DRIVE_SCOPE");
                         return;
                     }
@@ -327,12 +368,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void clearGoogleToken(String token) {
-            if (token == null || token.trim().isEmpty()) return;
-            try {
-                Identity.getAuthorizationClient(MainActivity.this)
-                    .clearToken(ClearTokenRequest.builder().setToken(token.trim()).build());
-            } catch (Exception ignored) {
-            }
+            clearTokenInternal(token);
         }
 
         @JavascriptInterface

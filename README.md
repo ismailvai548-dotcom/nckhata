@@ -1,4 +1,4 @@
-# NC Khata — v1.1.0
+# NC Khata — v1.1.1
 
 An offline-first **Bangla + English** personal finance, shop cashbox, and customer *baki/due* ledger app packaged as a **PWA (Web)** and **Android App (Capacitor)**, with **Dual-Cloud Synchronization** across **Google Drive (`drive.appdata`)** and **Direct Telegram MTProto Cloud Vault**.
 

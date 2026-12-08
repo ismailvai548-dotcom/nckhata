@@ -136,9 +136,15 @@ export async function updateSettings(partial, { silentUi = false } = {}) {
   return currentState.settings;
 }
 
+function enqueueVaultTask(taskFn) {
+  const next = mutationQueue.then(taskFn, taskFn);
+  mutationQueue = next.catch(() => {});
+  return next;
+}
+
 export function mutateVault(mutatorFn) {
   const gen = sessionGeneration;
-  const run = async () => {
+  return enqueueVaultTask(async () => {
     if (gen !== sessionGeneration || !currentState.vault) return;
     const nextVault = safeClone(currentState.vault);
     mutatorFn(nextVault);
@@ -146,9 +152,7 @@ export function mutateVault(mutatorFn) {
     pendingChanges = true;
     notify();
     scheduleAutoSync();
-  };
-  mutationQueue = mutationQueue.then(run, run);
-  return mutationQueue;
+  });
 }
 
 function scheduleAutoSync() {
@@ -229,28 +233,32 @@ export async function syncNow({ silent = false, interactive = false } = {}) {
       if (gen !== sessionGeneration) return;
     }
 
-    // Phase 2: Merge all pulled snapshots into unified local vault
-    let workingVault = currentState.vault;
-    let bestProfUpdatedAt = workingVault?.profile?.updatedAt || 0;
+    // Phase 2: Merge all pulled snapshots into unified local vault (serialized on mutationQueue)
     let syncedBgColor = currentState.settings.customBgColor || '';
+    await enqueueVaultTask(async () => {
+      if (gen !== sessionGeneration || !currentState.vault) return;
+      let workingVault = currentState.vault;
+      let bestProfUpdatedAt = workingVault?.profile?.updatedAt || 0;
+      syncedBgColor = currentState.settings.customBgColor || '';
 
-    for (const snap of [gdPulled?.vault, tgPulled?.vault]) {
-      if (!snap) continue;
-      if (hasNewerRemoteItems(workingVault, snap)) {
-        remoteBroughtChanges = true;
+      for (const snap of [gdPulled?.vault, tgPulled?.vault]) {
+        if (!snap) continue;
+        if (hasNewerRemoteItems(workingVault, snap)) {
+          remoteBroughtChanges = true;
+        }
+        workingVault = mergeVaultStates(workingVault, snap);
+        const snapProfAt = snap.profile?.updatedAt || 0;
+        if (snapProfAt > bestProfUpdatedAt) {
+          bestProfUpdatedAt = snapProfAt;
+          syncedBgColor = snap.profile?.customBgColor || '';
+        }
       }
-      workingVault = mergeVaultStates(workingVault, snap);
-      const snapProfAt = snap.profile?.updatedAt || 0;
-      if (snapProfAt > bestProfUpdatedAt) {
-        bestProfUpdatedAt = snapProfAt;
-        syncedBgColor = snap.profile?.customBgColor || '';
-      }
-    }
 
-    if (remoteBroughtChanges) {
-      if (gen !== sessionGeneration) return;
-      currentState.vault = await saveLocalVault(workingVault);
-    }
+      if (remoteBroughtChanges) {
+        currentState.vault = await saveLocalVault(workingVault);
+      }
+    });
+    if (gen !== sessionGeneration) return;
 
     // Phase 3: Push unified vault to all connected cloud providers
     let gdOk = false;
@@ -264,7 +272,11 @@ export async function syncNow({ silent = false, interactive = false } = {}) {
         const pushed = await gdModule.pushToGoogleDriveVault(
           currentState.vault,
           nextDriveFileId,
-          { email: settings.googleUser?.email || '', interactive: allowInteractive }
+          {
+            email: settings.googleUser?.email || '',
+            interactive: allowInteractive,
+            duplicateFileIds: gdPulled?.duplicateFileIds || []
+          }
         );
         if (gen !== sessionGeneration) return;
         nextDriveFileId = pushed.fileId || nextDriveFileId;
@@ -363,6 +375,13 @@ export async function syncNow({ silent = false, interactive = false } = {}) {
       if (pendingChanges) {
         scheduleAutoSync();
       }
+    } else {
+      currentState.syncState = navigator.onLine ? 'idle' : 'offline';
+      currentState.syncMessage = '';
+      notify({ syncOnly: true });
+      if (pendingChanges && hasCloudBackup(currentState.settings) && currentState.settings?.accountMode) {
+        scheduleAutoSync();
+      }
     }
   }
 }
@@ -370,6 +389,10 @@ export async function syncNow({ silent = false, interactive = false } = {}) {
 export async function startLinkingTelegramFromLocal() {
   const settings = currentState.settings;
   if (!settings) return;
+  if (syncTimer) {
+    clearTimeout(syncTimer);
+    syncTimer = null;
+  }
   currentState.settings = await saveAppSettings({
     ...settings,
     authProvider: null,
@@ -638,171 +661,204 @@ export async function finalizeAccountMode(mode) {
 }
 
 export async function resetVaultToEmpty() {
-  const mode = currentState.settings?.accountMode || currentState.vault?.profile?.accountMode || 'personal';
-  const prevProfile = currentState.vault?.profile || {};
-  const now = Date.now();
-  const nextVault = {
-    version: 1,
-    updatedAt: now,
-    transactions: (currentState.vault?.transactions || []).map((t) => ({ ...t, deleted: true, updatedAt: now })),
-    customers: (currentState.vault?.customers || []).map((c) => ({
-      ...c,
-      deleted: true,
+  const gen = sessionGeneration;
+  await enqueueVaultTask(async () => {
+    if (gen !== sessionGeneration) return;
+    const mode = currentState.settings?.accountMode || currentState.vault?.profile?.accountMode || 'personal';
+    const prevProfile = currentState.vault?.profile || {};
+    const now = Date.now();
+    const nextVault = {
+      version: 1,
       updatedAt: now,
-      entries: (c.entries || []).map((e) => ({ ...e, deleted: true, updatedAt: now }))
-    })),
-    alerts: (currentState.vault?.alerts || []).map((a) => ({ ...a, deleted: true, updatedAt: now })),
-    profile: {
-      ...prevProfile,
-      accountMode: mode,
-      updatedAt: now
-    }
-  };
-  currentState.vault = await saveLocalVault(nextVault);
+      transactions: (currentState.vault?.transactions || []).map((t) => ({ ...t, deleted: true, updatedAt: now })),
+      customers: (currentState.vault?.customers || []).map((c) => ({
+        ...c,
+        deleted: true,
+        updatedAt: now,
+        entries: (c.entries || []).map((e) => ({ ...e, deleted: true, updatedAt: now }))
+      })),
+      alerts: (currentState.vault?.alerts || []).map((a) => ({ ...a, deleted: true, updatedAt: now })),
+      profile: {
+        ...prevProfile,
+        accountMode: mode,
+        updatedAt: now
+      }
+    };
+    currentState.vault = await saveLocalVault(nextVault);
+    pendingChanges = true;
+  });
   notify();
   if (hasCloudBackup(currentState.settings) && navigator.onLine) {
-    await syncNow({ silent: true });
+    await syncNow({ silent: true, interactive: hasLinkedGoogle(currentState.settings) });
   }
 }
 
 export async function unlinkTelegramToLocal() {
   sessionGeneration++;
-  const settings = currentState.settings;
-  if (!settings) return;
+  const initialSettings = currentState.settings;
+  if (!initialSettings) return;
   if (syncTimer) {
     clearTimeout(syncTimer);
     syncTimer = null;
   }
-  pendingChanges = false;
   try {
     const tg = await import('./telegramSync.js');
-    await tg.signOutTelegram(settings.tgApiId, settings.tgApiHash);
+    await tg.signOutTelegram(initialSettings.tgApiId, initialSettings.tgApiHash);
   } catch {
     // ignore
   }
+  const latest = currentState.settings || initialSettings;
+  const keepGoogle = Boolean(latest.googleUser);
+  if (!keepGoogle) {
+    pendingChanges = false;
+  }
   currentState.settings = await saveAppSettings({
-    ...settings,
-    authProvider: settings.googleUser ? 'google' : 'local',
+    ...latest,
+    authProvider: keepGoogle ? 'google' : 'local',
     linkingFromLocal: false,
     telegramUser: null,
     tgChannelId: null,
     tgVaultMsgId: null
   });
-  currentState.syncState = 'idle';
+  currentState.syncState = navigator.onLine ? 'idle' : 'offline';
   currentState.syncMessage = '';
   notify();
+  if (keepGoogle && pendingChanges && currentState.settings.accountMode) {
+    scheduleAutoSync();
+  }
 }
 
 export async function unlinkGoogleToLocal() {
   sessionGeneration++;
-  const settings = currentState.settings;
-  if (!settings) return;
+  const initialSettings = currentState.settings;
+  if (!initialSettings) return;
   if (syncTimer) {
     clearTimeout(syncTimer);
     syncTimer = null;
   }
-  pendingChanges = false;
   try {
     const gd = await import('./googleDriveSync.js');
     gd.signOutGoogle();
   } catch {
     // ignore
   }
+  const latest = currentState.settings || initialSettings;
+  const keepTg = Boolean(latest.telegramUser);
+  if (!keepTg) {
+    pendingChanges = false;
+  }
   currentState.settings = await saveAppSettings({
-    ...settings,
-    authProvider: settings.telegramUser ? 'telegram' : 'local',
+    ...latest,
+    authProvider: keepTg ? 'telegram' : 'local',
     linkingFromLocal: false,
     googleUser: null,
     googleDriveFileId: null
   });
-  currentState.syncState = 'idle';
+  currentState.syncState = navigator.onLine ? 'idle' : 'offline';
   currentState.syncMessage = '';
   notify();
+  if (keepTg && pendingChanges && currentState.settings.accountMode) {
+    scheduleAutoSync();
+  }
 }
 
 export async function importBackupVault(rawBackupObj, { mode = 'merge' } = {}) {
   const normalized = validateAndNormalizeBackupJson(rawBackupObj);
-  const lockedMode = currentState.settings?.accountMode || currentState.vault?.profile?.accountMode || normalized.profile?.accountMode || 'personal';
-  const lockedPwdHash = currentState.vault?.profile?.appPasswordHash || '';
-  const now = Date.now();
+  const gen = sessionGeneration;
 
-  let nextVault;
-  if (mode === 'replace') {
-    const importedTxIds = new Set(normalized.transactions.map((x) => x.id));
-    const importedCustIds = new Set(normalized.customers.map((x) => x.id));
-    const importedAlertIds = new Set((normalized.alerts || []).map((x) => x.id));
-    const prevCustMap = new Map((currentState.vault?.customers || []).filter((c) => c?.id).map((c) => [c.id, c]));
+  return enqueueVaultTask(async () => {
+    if (gen !== sessionGeneration) {
+      return { transactionsCount: 0, customersCount: 0 };
+    }
+    const lockedMode = currentState.settings?.accountMode || currentState.vault?.profile?.accountMode || normalized.profile?.accountMode || 'personal';
+    const lockedPwdHash = currentState.vault?.profile?.appPasswordHash || '';
+    const now = Date.now();
 
-    const tombstoneTx = (currentState.vault?.transactions || [])
-      .filter((t) => t?.id && !importedTxIds.has(t.id))
-      .map((t) => ({ ...t, deleted: true, updatedAt: now }));
-    const tombstoneCust = (currentState.vault?.customers || [])
-      .filter((c) => c?.id && !importedCustIds.has(c.id))
-      .map((c) => ({
-        ...c,
-        deleted: true,
+    let nextVault;
+    if (mode === 'replace') {
+      const importedTxIds = new Set(normalized.transactions.map((x) => x.id));
+      const importedCustIds = new Set(normalized.customers.map((x) => x.id));
+      const importedAlertIds = new Set((normalized.alerts || []).map((x) => x.id));
+      const prevCustMap = new Map((currentState.vault?.customers || []).filter((c) => c?.id).map((c) => [c.id, c]));
+
+      const tombstoneTx = (currentState.vault?.transactions || [])
+        .filter((t) => t?.id && !importedTxIds.has(t.id))
+        .map((t) => ({ ...t, deleted: true, updatedAt: now }));
+      const tombstoneCust = (currentState.vault?.customers || [])
+        .filter((c) => c?.id && !importedCustIds.has(c.id))
+        .map((c) => ({
+          ...c,
+          deleted: true,
+          updatedAt: now,
+          entries: (c.entries || []).map((e) => ({ ...e, deleted: true, updatedAt: now }))
+        }));
+      const tombstoneAlerts = (currentState.vault?.alerts || [])
+        .filter((a) => a?.id && !importedAlertIds.has(a.id))
+        .map((a) => ({ ...a, deleted: true, updatedAt: now }));
+
+      const freshImportedTx = normalized.transactions.map((t) => ({ ...t, updatedAt: now }));
+      const freshImportedCust = normalized.customers.map((c) => {
+        const prevCust = prevCustMap.get(c.id);
+        const importedEntryIds = new Set((c.entries || []).map((e) => e.id));
+        const tombstoneEntries = prevCust
+          ? (prevCust.entries || []).filter((e) => e?.id && !importedEntryIds.has(e.id)).map((e) => ({ ...e, deleted: true, updatedAt: now }))
+          : [];
+        return {
+          ...c,
+          updatedAt: now,
+          entries: [...(c.entries || []).map((e) => ({ ...e, updatedAt: now })), ...tombstoneEntries]
+        };
+      });
+
+      nextVault = {
+        version: 1,
         updatedAt: now,
-        entries: (c.entries || []).map((e) => ({ ...e, deleted: true, updatedAt: now }))
-      }));
-    const tombstoneAlerts = (currentState.vault?.alerts || [])
-      .filter((a) => a?.id && !importedAlertIds.has(a.id))
-      .map((a) => ({ ...a, deleted: true, updatedAt: now }));
-
-    const freshImportedTx = normalized.transactions.map((t) => ({ ...t, updatedAt: now }));
-    const freshImportedCust = normalized.customers.map((c) => {
-      const prevCust = prevCustMap.get(c.id);
-      const importedEntryIds = new Set((c.entries || []).map((e) => e.id));
-      const tombstoneEntries = prevCust
-        ? (prevCust.entries || []).filter((e) => e?.id && !importedEntryIds.has(e.id)).map((e) => ({ ...e, deleted: true, updatedAt: now }))
-        : [];
-      return {
-        ...c,
-        updatedAt: now,
-        entries: [...(c.entries || []).map((e) => ({ ...e, updatedAt: now })), ...tombstoneEntries]
+        transactions: [...freshImportedTx, ...tombstoneTx],
+        customers: [...freshImportedCust, ...tombstoneCust],
+        alerts: [...(normalized.alerts || []).map((a) => ({ ...a, updatedAt: now })), ...tombstoneAlerts].slice(0, 40),
+        profile: {
+          ...currentState.vault?.profile,
+          shopName: currentState.vault?.profile?.shopName || normalized.profile?.shopName || '',
+          shopAddress: currentState.vault?.profile?.shopAddress || normalized.profile?.shopAddress || '',
+          shopPhone: currentState.vault?.profile?.shopPhone || normalized.profile?.shopPhone || '',
+          accountMode: lockedMode,
+          appPasswordHash: lockedPwdHash,
+          updatedAt: now
+        }
       };
-    });
-
-    nextVault = {
-      version: 1,
-      updatedAt: now,
-      transactions: [...freshImportedTx, ...tombstoneTx],
-      customers: [...freshImportedCust, ...tombstoneCust],
-      alerts: [...(normalized.alerts || []).map((a) => ({ ...a, updatedAt: now })), ...tombstoneAlerts].slice(0, 40),
-      profile: {
-        ...currentState.vault?.profile,
-        shopName: currentState.vault?.profile?.shopName || normalized.profile?.shopName || '',
-        shopAddress: currentState.vault?.profile?.shopAddress || normalized.profile?.shopAddress || '',
-        shopPhone: currentState.vault?.profile?.shopPhone || normalized.profile?.shopPhone || '',
+    } else {
+      const resurrectedBackup = {
+        ...normalized,
+        transactions: (normalized.transactions || []).map((t) => (t.deleted ? t : { ...t, updatedAt: now })),
+        customers: (normalized.customers || []).map((c) => ({
+          ...(c.deleted ? c : { ...c, updatedAt: now }),
+          entries: (c.entries || []).map((e) => (e.deleted ? e : { ...e, updatedAt: now }))
+        })),
+        alerts: (normalized.alerts || []).map((a) => (a.deleted ? a : { ...a, updatedAt: now })),
+        profile: {
+          ...normalized.profile,
+          accountMode: lockedMode,
+          appPasswordHash: lockedPwdHash
+        }
+      };
+      nextVault = mergeVaultStates(currentState.vault, resurrectedBackup);
+      nextVault.profile = {
+        ...nextVault.profile,
         accountMode: lockedMode,
         appPasswordHash: lockedPwdHash,
         updatedAt: now
-      }
-    };
-  } else {
-    nextVault = mergeVaultStates(currentState.vault, {
-      ...normalized,
-      profile: {
-        ...normalized.profile,
-        accountMode: lockedMode,
-        appPasswordHash: lockedPwdHash
-      }
-    });
-    nextVault.profile = {
-      ...nextVault.profile,
-      accountMode: lockedMode,
-      appPasswordHash: lockedPwdHash,
-      updatedAt: now
-    };
-  }
+      };
+    }
 
-  currentState.vault = await saveLocalVault(nextVault);
-  pendingChanges = true;
-  notify();
-  scheduleAutoSync();
-  return {
-    transactionsCount: (nextVault.transactions || []).filter((t) => !t.deleted).length,
-    customersCount: (nextVault.customers || []).filter((c) => !c.deleted).length
-  };
+    currentState.vault = await saveLocalVault(nextVault);
+    pendingChanges = true;
+    notify();
+    scheduleAutoSync();
+    return {
+      transactionsCount: (nextVault.transactions || []).filter((t) => !t.deleted).length,
+      customersCount: (nextVault.customers || []).filter((c) => !c.deleted).length
+    };
+  });
 }
 
 export async function setAppPin(pin4) {
@@ -814,7 +870,9 @@ export async function setAppPin(pin4) {
   currentState.settings = await saveAppSettings({
     ...currentState.settings,
     appPinEnabled: true,
-    appPinHash
+    appPinHash,
+    pinFailCount: 0,
+    pinLockedUntil: 0
   });
   notify();
 }
@@ -831,26 +889,32 @@ export async function disableAppPin() {
   currentState.settings = await saveAppSettings({
     ...currentState.settings,
     appPinEnabled: false,
-    appPinHash: ''
+    appPinHash: '',
+    pinFailCount: 0,
+    pinLockedUntil: 0
   });
   notify();
 }
 
 export async function saveCustomBgColor(hexOrEmpty = '') {
   const cleanHex = normalizeHex(hexOrEmpty);
+  const gen = sessionGeneration;
   currentState.settings = await saveAppSettings({
     ...currentState.settings,
     customBgColor: cleanHex
   });
   if (currentState.vault && currentState.settings?.accountMode) {
-    const nextVault = safeClone(currentState.vault);
-    nextVault.profile = {
-      ...nextVault.profile,
-      customBgColor: cleanHex,
-      updatedAt: Date.now()
-    };
-    currentState.vault = await saveLocalVault(nextVault);
-    pendingChanges = true;
+    await enqueueVaultTask(async () => {
+      if (gen !== sessionGeneration || !currentState.vault) return;
+      const nextVault = safeClone(currentState.vault);
+      nextVault.profile = {
+        ...nextVault.profile,
+        customBgColor: cleanHex,
+        updatedAt: Date.now()
+      };
+      currentState.vault = await saveLocalVault(nextVault);
+      pendingChanges = true;
+    });
     notify();
     scheduleAutoSync();
   } else {
@@ -898,6 +962,8 @@ export async function logoutCurrentProvider() {
     hideBalances: false,
     appPinEnabled: false,
     appPinHash: '',
+    pinFailCount: 0,
+    pinLockedUntil: 0,
     pendingPasswordHash: '',
     telegramUser: null,
     googleUser: null,

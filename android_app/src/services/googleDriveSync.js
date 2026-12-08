@@ -1,7 +1,7 @@
 // Google OAuth + Hidden Drive App Data Folder (drive.appdata) Backup Service for NC Khata
 
 import { APP_CONFIG } from '../config.js';
-import { validateAndNormalizeBackupJson } from './localDb.js';
+import { mergeVaultStates, validateAndNormalizeBackupJson } from './localDb.js';
 
 const VAULT_FILE_NAME = 'nckhata-vault-v1.json';
 const DRIVE_APPDATA_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -231,7 +231,7 @@ async function requestWebGoogleToken({ email = '', interactive = false, forceCon
     });
 
     tokenClient.requestAccessToken({
-      prompt: interactive ? (forceConsent ? 'select_account consent' : (cleanHint ? '' : 'select_account consent')) : ''
+      prompt: interactive ? (forceConsent ? 'select_account consent' : (cleanHint ? '' : 'select_account consent')) : 'none'
     });
   });
 }
@@ -258,6 +258,22 @@ async function getValidGoogleAccessToken({ email = '', interactive = false, forc
   const res = hasNativeGoogleBridge()
     ? await requestNativeGoogleToken({ email, interactive })
     : await requestWebGoogleToken({ email, interactive, forceConsent });
+
+  if (!hasNativeGoogleBridge() && normEmail) {
+    const uRes = await fetch(USERINFO_URL, {
+      headers: { Authorization: `Bearer ${res.accessToken}` }
+    });
+    if (uRes.ok) {
+      const uInfo = await uRes.json();
+      const actualEmail = String(uInfo?.email || '').trim().toLowerCase();
+      if (actualEmail && actualEmail !== normEmail) {
+        cachedToken = '';
+        cachedTokenExpiresAt = 0;
+        cachedEmail = '';
+        throw new Error(`ভুল Google অ্যাকাউন্ট (${uInfo.email}) নির্বাচন করা হয়েছে! অনুগ্রহ করে ${email} অ্যাকাউন্টটি সিলেক্ট করুন অথবা সেটিংস থেকে আগের Google অ্যাকাউন্ট বিচ্ছিন্ন করুন।`);
+      }
+    }
+  }
 
   cachedToken = res.accessToken;
   cachedEmail = (res.email || normEmail).toLowerCase();
@@ -305,13 +321,26 @@ async function driveFetch(url, options = {}, { email = '', interactive = false }
   return res;
 }
 
-async function findDriveVaultFileId({ email = '', interactive = false } = {}) {
+async function listDriveVaultFiles({ email = '', interactive = false } = {}) {
   const q = encodeURIComponent(`name='${VAULT_FILE_NAME}' and trashed=false`);
   const fields = encodeURIComponent('files(id,name,modifiedTime)');
-  const url = `${DRIVE_FILES_URL}?spaces=appDataFolder&q=${q}&fields=${fields}&orderBy=modifiedTime%20desc&pageSize=5`;
+  const url = `${DRIVE_FILES_URL}?spaces=appDataFolder&q=${q}&fields=${fields}&orderBy=modifiedTime%20desc&pageSize=10`;
   const res = await driveFetch(url, { method: 'GET' }, { email, interactive });
   const data = await res.json();
-  return data?.files?.[0]?.id || null;
+  return Array.isArray(data?.files) ? data.files.filter((f) => f?.id) : [];
+}
+
+async function deleteDriveFileSilently(fileId, { email = '', interactive = false } = {}) {
+  if (!fileId) return;
+  try {
+    await driveFetch(
+      `${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}`,
+      { method: 'DELETE' },
+      { email, interactive }
+    );
+  } catch {
+    // Best-effort cleanup of duplicate appDataFolder vault files
+  }
 }
 
 export async function signInWithGoogle(hintEmail = '') {
@@ -364,51 +393,52 @@ export function signOutGoogle() {
   cachedEmail = '';
 }
 
-export async function pullFromGoogleDriveVault(knownFileId = null, { email = '', interactive = false } = {}) {
-  let fileId = knownFileId || null;
-  if (!fileId) {
-    fileId = await findDriveVaultFileId({ email, interactive });
-  }
-  if (!fileId) {
-    return { fileId: null, vault: null };
+export async function pullFromGoogleDriveVault(_knownFileId = null, { email = '', interactive = false } = {}) {
+  const files = await listDriveVaultFiles({ email, interactive });
+  if (files.length === 0) {
+    return { fileId: null, vault: null, duplicateFileIds: [] };
   }
 
-  let res;
-  try {
-    res = await driveFetch(
-      `${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}?alt=media`,
-      { method: 'GET' },
-      { email, interactive }
-    );
-  } catch (err) {
-    if (err?.status === 404 && knownFileId) {
-      const freshId = await findDriveVaultFileId({ email, interactive });
-      if (!freshId) {
-        return { fileId: null, vault: null };
-      }
-      fileId = freshId;
-      res = await driveFetch(
-        `${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}?alt=media`,
+  const primaryId = files[0].id;
+  const duplicateFileIds = files.slice(1).map((f) => f.id);
+  let mergedVault = null;
+
+  for (let i = 0; i < files.length; i++) {
+    const fId = files[i].id;
+    try {
+      const res = await driveFetch(
+        `${DRIVE_FILES_URL}/${encodeURIComponent(fId)}?alt=media`,
         { method: 'GET' },
         { email, interactive }
       );
-    } else {
-      throw err;
+      const text = await res.text();
+      if (!text || !text.trim()) continue;
+      const parsed = JSON.parse(text);
+      const normalized = validateAndNormalizeBackupJson(parsed);
+      mergedVault = mergedVault ? mergeVaultStates(mergedVault, normalized) : normalized;
+    } catch (err) {
+      if (err?.status === 404) continue;
+      if (i === 0 && files.length === 1) throw err;
     }
   }
 
-  const text = await res.text();
-  if (!text || !text.trim()) {
-    return { fileId, vault: null };
-  }
-  const parsed = JSON.parse(text);
-  const vault = validateAndNormalizeBackupJson(parsed);
-  return { fileId, vault };
+  return { fileId: primaryId, vault: mergedVault, duplicateFileIds };
 }
 
-export async function pushToGoogleDriveVault(vaultObj, knownFileId = null, { email = '', interactive = false } = {}) {
-  const fileId = knownFileId || (await findDriveVaultFileId({ email, interactive }));
+export async function pushToGoogleDriveVault(vaultObj, knownFileId = null, { email = '', interactive = false, duplicateFileIds = [] } = {}) {
+  let fileId = knownFileId || null;
+  const extraDuplicates = new Set(Array.isArray(duplicateFileIds) ? duplicateFileIds.filter(Boolean) : []);
+
+  if (!fileId) {
+    const files = await listDriveVaultFiles({ email, interactive });
+    fileId = files[0]?.id || null;
+    for (let i = 1; i < files.length; i++) {
+      if (files[i]?.id) extraDuplicates.add(files[i].id);
+    }
+  }
+
   const jsonBody = JSON.stringify(vaultObj);
+  let savedFileId = null;
 
   if (fileId) {
     try {
@@ -422,7 +452,7 @@ export async function pushToGoogleDriveVault(vaultObj, knownFileId = null, { ema
         { email, interactive }
       );
       const patched = await patchRes.json();
-      return { fileId: patched?.id || fileId };
+      savedFileId = patched?.id || fileId;
     } catch (err) {
       if (err?.status !== 404) {
         throw err;
@@ -430,32 +460,44 @@ export async function pushToGoogleDriveVault(vaultObj, knownFileId = null, { ema
     }
   }
 
-  const boundary = `nckhata_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-  const metadata = JSON.stringify({
-    name: VAULT_FILE_NAME,
-    parents: ['appDataFolder']
-  });
-  const multipartBody = [
-    `--${boundary}`,
-    'Content-Type: application/json; charset=UTF-8',
-    '',
-    metadata,
-    `--${boundary}`,
-    'Content-Type: application/json; charset=UTF-8',
-    '',
-    jsonBody,
-    `--${boundary}--`
-  ].join('\r\n');
+  if (!savedFileId) {
+    const boundary = `nckhata_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+    const metadata = JSON.stringify({
+      name: VAULT_FILE_NAME,
+      parents: ['appDataFolder']
+    });
+    const multipartBody = [
+      `--${boundary}`,
+      'Content-Type: application/json; charset=UTF-8',
+      '',
+      metadata,
+      `--${boundary}`,
+      'Content-Type: application/json; charset=UTF-8',
+      '',
+      jsonBody,
+      `--${boundary}--`
+    ].join('\r\n');
 
-  const createRes = await driveFetch(
-    `${DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
-      body: multipartBody
-    },
-    { email, interactive }
-  );
-  const created = await createRes.json();
-  return { fileId: created?.id || null };
+    const createRes = await driveFetch(
+      `${DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+        body: multipartBody
+      },
+      { email, interactive }
+    );
+    const created = await createRes.json();
+    savedFileId = created?.id || null;
+  }
+
+  if (savedFileId && extraDuplicates.size > 0) {
+    for (const dupId of extraDuplicates) {
+      if (dupId && dupId !== savedFileId) {
+        await deleteDriveFileSilently(dupId, { email, interactive });
+      }
+    }
+  }
+
+  return { fileId: savedFileId };
 }
